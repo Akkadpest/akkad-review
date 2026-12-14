@@ -1,100 +1,79 @@
 'use client';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Shell from '@/components/Shell';
 import { useApp } from '@/components/AppProvider';
 import Icon, { ProductPic } from '@/components/Icon';
+import BugIcon from '@/components/BugIcon';
 import { db } from '@/lib/db';
-import { LEVELS, METHODS, PESTS, PROPERTY, RESULTS, SPEED } from '@/lib/constants';
-import { today, uid } from '@/lib/util';
+import { AFTER, DEFAULT_PESTS, NOW, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
+import { amountText, photoReason, shareReviews, today, uid, verdict } from '@/lib/util';
 
-const blank = () => ({
-  date: today(), customer: '', phone: '', location: '', property: 'Villa', pests: [],
-  chemicalId: '', chemical: '', method: 'Spray', dose: '', days: '',
-  before: '', after: '', result: '', speed: '', dead: '', reuse: '',
-  notes: '', followUp: 'No', followDate: '', photo: '',
-});
+const blank = c => ({ chemicalId: c.id, chemical: c.name, unit: unitFor(c), insect: '', amount: '', after: '', now: '', problems: null, photo: '' });
 
-function Chips({ items, value, onChange, multi, cls }) {
-  const has = v => (multi ? value.includes(v) : value === v);
-  const tap = v => onChange(multi ? (has(v) ? value.filter(x => x !== v) : [...value, v]) : (value === v ? '' : v));
-  return (
-    <div className="chips">
-      {items.map((v, i) => (
-        <button type="button" key={v} className={'chip' + (has(v) ? ' on' : '') + (cls ? ' lv' + i : '')} aria-pressed={has(v)} onClick={() => tap(v)}>{v}</button>
-      ))}
-    </div>
-  );
-}
+const Q = ({ en, ar }) => <><p className="q">{en}</p><p className="qa">{ar}</p></>;
+const Opt = ({ on, onClick, children, cls = '' }) => <button type="button" className={`opt ${cls}${on ? ' on' : ''}`} aria-pressed={!!on} onClick={onClick}>{children}</button>;
+const Dot = ({ c, children }) => <span className={`c ${c}-bg`}>{children}</span>;
 
-// pick the usual method for the product type (gel → Gel, trap → Trap…)
-const methodFor = (c, cur) => ({ Gel: 'Gel', Bait: 'Bait', Trap: 'Trap', Dust: 'Dust', Aerosol: 'Spray' }[c?.type] || (['Gel', 'Bait', 'Trap', 'Dust'].includes(cur) ? 'Spray' : cur));
-
-const L = ({ en, ar }) => <div className="fl"><span>{en}</span>{ar && <span className="ar">{ar}</span>}</div>;
-
-function Form() {
+export default function Review() {
   const { tech, chemicals, toast } = useApp();
   const router = useRouter();
-  const editId = useSearchParams().get('id');
-  const [f, setF] = useState(null);
-  const [step, setStep] = useState(1);
-  const original = useRef(null);
-  const draftKey = tech ? 'draft-' + tech.id : null;
+  const [stage, setStage] = useState('pick');     // pick → q → photo → done → end
+  const [picked, setPicked] = useState([]);       // chemical ids, in order
+  const [answers, setAnswers] = useState([]);     // one per picked chemical
+  const [i, setI] = useState(0);                  // which chemical
+  const [step, setStep] = useState(1);            // question 1..5
+  const [other, setOther] = useState(false);
+  const [saved, setSaved] = useState(null);
+  const key = tech ? 'review-draft-' + tech.id : null;
 
+  // bring back an unfinished review
   useEffect(() => {
-    if (!tech) return;
-    (async () => {
-      if (editId) {
-        const r = await db.getReview(editId).catch(() => null);
-        if (r && r.techId === tech.id) { original.current = r; setF({ ...blank(), ...r }); return; }
-      }
-      const d = await db.get(draftKey).catch(() => null);
-      setF(d && (d.customer || d.pests?.length) ? d : blank());
-      if (d && d.customer) toast('Unsaved check restored');
-    })();
-  }, [tech, editId]); // eslint-disable-line
-
-  // pick the first chemical by default
+    if (!key) return;
+    db.get(key).then(d => {
+      if (d?.picked?.length && d.stage !== 'end') { setPicked(d.picked); setAnswers(d.answers); setI(d.i); setStep(d.step); setStage(d.stage); toast('Unfinished review restored'); }
+    }).catch(() => {});
+  }, [key]); // eslint-disable-line
   useEffect(() => {
-    if (f && !f.chemicalId && chemicals.length) setF(x => ({ ...x, chemicalId: chemicals[0].id, chemical: chemicals[0].name }));
-  }, [f, chemicals]);
-
-  // keep a draft so nothing is lost if the app closes
-  useEffect(() => {
-    if (!f || editId || !draftKey) return;
-    const t = setTimeout(() => db.set(draftKey, f).catch(() => {}), 400);
+    if (!key || stage === 'end') return;
+    const t = setTimeout(() => db.set(key, stage === 'pick' && !picked.length ? null : { picked, answers, i, step, stage }).catch(() => {}), 300);
     return () => clearTimeout(t);
-  }, [f, editId, draftKey]);
+  }, [key, picked, answers, i, step, stage]);
 
-  if (!f) return <Shell title="New chemical check" />;
-  const set = (k, v) => setF(x => ({ ...x, [k]: v }));
-  const chem = chemicals.find(c => c.id === f.chemicalId);
+  const a = answers[i];
+  const chem = chemicals.find(c => c.id === picked[i]);
+  const set = (k, v) => setAnswers(list => list.map((x, n) => (n === i ? { ...x, [k]: v } : x)));
+  const top = () => scrollTo({ top: 0 });
 
-  const need = {
-    1: [[!f.customer.trim(), 'Enter the customer name'], [!f.pests.length, 'Choose the pest problem']],
-    2: [[!f.chemicalId, 'Choose the chemical'], [!f.before, 'Choose pest activity before'], [!f.after, 'Choose pest activity now'], [!f.result, 'Is the chemical working?']],
-    3: [],
+  const start = () => {
+    const list = chemicals.filter(c => picked.includes(c.id));
+    setPicked(list.map(c => c.id)); setAnswers(list.map(blank)); setI(0); setStep(1); setStage('q'); top();
   };
+  const answered = a && { 1: a.insect, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
   const next = () => {
-    const miss = need[step].find(([bad]) => bad);
-    if (miss) { toast(miss[1]); return; }
-    if (step < 3) { setStep(step + 1); scrollTo({ top: 0 }); } else save();
+    if (!answered) return toast('Tap an answer first');
+    setOther(false); top();
+    if (step < 5) return setStep(step + 1);
+    setStage(photoReason(a) && !a.photo ? 'photo' : 'done');
   };
-
-  async function save() {
-    const now = Date.now();
-    const rec = {
-      ...f, customer: f.customer.trim(), days: f.days === '' ? '' : +f.days,
-      chemical: chem?.name || f.chemical, techId: tech.id, techName: tech.name,
-      ...(original.current ? { id: original.current.id, created: original.current.created, updated: now } : { id: uid('r'), created: now }),
-    };
+  const back = () => {
+    setOther(false); top();
+    if (stage === 'photo') return setStage('q');
+    if (step > 1) return setStep(step - 1);
+    if (i > 0) { setI(i - 1); setStep(5); } else setStage('pick');
+  };
+  const nextChem = async () => {
+    top();
+    if (i < picked.length - 1) { setI(i + 1); setStep(1); setStage('q'); return; }
+    // all done: save one record per chemical
+    const now = Date.now(), date = today();
+    const recs = answers.map((x, n) => ({ ...x, problems: x.problems || [], result: verdict(x), id: uid('r') + n, created: now + n, date, techId: tech.id, techName: tech.name }));
     try {
-      await db.putReview(rec);
-      if (!editId) await db.set(draftKey, null);
-      toast(editId ? 'Check updated' : 'Check saved ✓');
-      router.replace(editId ? `/review?id=${rec.id}` : '/');
-    } catch { toast('Could not save – storage is full or blocked'); }
-  }
+      for (const r of recs) await db.putReview(r);
+      await db.set(key, null);
+      setSaved(recs); setStage('end');
+    } catch { toast('Could not save – phone storage is full or blocked'); }
+  };
 
   async function photo(e) {
     const file = e.target.files[0]; e.target.value = '';
@@ -108,84 +87,126 @@ function Form() {
     } catch { toast('Could not read that photo'); }
   }
 
-  const titles = { 1: 'Visit and problem', 2: 'Is the chemical working?', 3: 'Notes and photo' };
+  const Pill = () => (
+    <div className="pill">
+      <button className="pback" onClick={back} aria-label="Back"><Icon n="back" size={20} /></button>
+      <ProductPic c={chem} w={20} />
+      <div><small>Chemical {i + 1} of {picked.length}</small><b>{chem?.name}</b></div>
+    </div>
+  );
 
-  return (
-    <Shell title={editId ? 'Edit check' : 'New chemical check'} sub={`Step ${step} of 3 · ${titles[step]}`}
-      back={!!editId} action={step > 1 && <button className="iconbtn" onClick={() => setStep(step - 1)} aria-label="Previous step"><Icon n="back" /></button>}>
-      <div className="steps">{[1, 2, 3].map(i => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+  // ---------- choose chemicals ----------
+  if (stage === 'pick') return (
+    <Shell>
+      <Q en="Which chemicals do you want to review?" ar="اختر المبيدات للتقييم" />
+      <div className="g3">
+        {chemicals.map(c => {
+          const on = picked.includes(c.id);
+          return (
+            <Opt key={c.id} on={on} onClick={() => setPicked(on ? picked.filter(x => x !== c.id) : [...picked, c.id])}>
+              {on && <span className="tick">✓</span>}
+              <ProductPic c={c} w={34} />{c.name}
+            </Opt>
+          );
+        })}
+      </div>
+      {!chemicals.length && <div className="empty"><b>No chemicals yet</b>The admin adds products.</div>}
+      <div className="bar"><button className="btn g" disabled={!picked.length} onClick={start}>
+        {picked.length ? `Start review · ${picked.length} ${picked.length === 1 ? 'chemical' : 'chemicals'}` : 'Tap the chemicals first'}</button></div>
+    </Shell>
+  );
 
-      {step === 1 && <>
-        <div className="two">
-          <div><L en="Date" ar="التاريخ" /><input id="date" type="date" value={f.date} onChange={e => set('date', e.target.value)} /></div>
-          <div><L en="Property" ar="نوع العقار" /><select id="property" value={f.property} onChange={e => set('property', e.target.value)}>{PROPERTY.map(p => <option key={p}>{p}</option>)}</select></div>
-        </div>
-        <L en="Customer name" ar="العميل" />
-        <input id="customer" value={f.customer} onChange={e => set('customer', e.target.value)} placeholder="Name or company" autoComplete="off" />
-        <div className="two">
-          <div><L en="Mobile number" ar="رقم الهاتف" /><input id="phone" type="tel" inputMode="tel" value={f.phone} onChange={e => set('phone', e.target.value)} placeholder="05X XXX XXXX" /></div>
-          <div><L en="Location" ar="الموقع" /><input id="location" value={f.location} onChange={e => set('location', e.target.value)} placeholder="Area, building" /></div>
-        </div>
-        <L en="Pest problem" ar="المشكلة" />
-        <Chips items={PESTS} value={f.pests} onChange={v => set('pests', v)} multi />
+  // ---------- photo after a bad answer ----------
+  if (stage === 'photo') return (
+    <Shell>
+      <Pill />
+      <div className="warn"><Dot c="x">!</Dot><div><b>You said: {photoReason(a)}</b>Show us with a photo<em>التقط صورة لتوضيح المشكلة</em></div></div>
+      {a.photo ? <>
+        <img className="photo-big" src={a.photo} alt="Your photo" style={{ marginTop: 0 }} />
+        <label className="opt row" style={{ marginTop: 10 }}><Icon n="camera" />Take another photo<input type="file" accept="image/*" capture="environment" hidden onChange={photo} /></label>
+      </> : <>
+        <label className="cam"><BugIcon n="camera" size={64} /><b>Take photo</b><em>التقط صورة</em><input type="file" accept="image/*" capture="environment" hidden onChange={photo} /></label>
+        <label className="opt row"><Icon n="share" />Choose from phone <em>من الهاتف</em><input type="file" accept="image/*" hidden onChange={photo} /></label>
+        <p className="note" style={{ textAlign: 'center' }}>The Next button opens after the photo is added.</p>
       </>}
+      <div className="bar"><button className="btn g" disabled={!a.photo} onClick={() => { setStage('done'); top(); }}>Next</button></div>
+    </Shell>
+  );
 
-      {step === 2 && <>
-        <L en="Chemical used" ar="المبيد" />
-        <select id="chemical" value={f.chemicalId} onChange={e => { const c = chemicals.find(x => x.id === e.target.value); setF(x => ({ ...x, chemicalId: e.target.value, chemical: c?.name || '', method: methodFor(c, x.method) })); }}>
-          {chemicals.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        {chem && <div className="chemsel"><ProductPic c={chem} w={30} /><div><b>{chem.name}</b><small>{chem.actives}</small>{chem.dose && <small>Dose: {chem.dose}</small>}</div></div>}
-        <div className="two">
-          <div><L en="Method" /><select id="method" value={f.method} onChange={e => set('method', e.target.value)}>{METHODS.map(m => <option key={m}>{m}</option>)}</select></div>
-          <div><L en="Days since treatment" /><input id="days" type="number" inputMode="numeric" min="0" value={f.days} onChange={e => set('days', e.target.value)} placeholder="e.g. 7" /></div>
-        </div>
-        <L en="Dose / dilution used" />
-        <input id="dose" value={f.dose} onChange={e => set('dose', e.target.value)} placeholder={chem?.dose || (chem?.type === 'Trap' ? 'e.g. 4 traps' : chem?.type === 'Gel' ? 'e.g. 20 spots' : 'e.g. 10 ml in 1 L water')} />
+  // ---------- one chemical finished ----------
+  if (stage === 'done') return (
+    <Shell>
+      <div className="donebox"><Dot c="g">✓</Dot><b>{chem?.name} is done</b><em>تم</em></div>
+      <div className="plist">
+        {picked.map((id, n) => {
+          const c = chemicals.find(x => x.id === id);
+          return <div key={id} className={n === i + 1 ? 'cur' : ''}>{n <= i ? <Dot c="g">✓</Dot> : <span className="c num">{n + 1}</span>}{c?.name}</div>;
+        })}
+      </div>
+      <div className="bar"><button className="btn g" onClick={nextChem}>
+        {i < picked.length - 1 ? `Next chemical · ${chemicals.find(c => c.id === picked[i + 1])?.name}` : 'Finish'}</button></div>
+    </Shell>
+  );
 
-        <L en="Pest activity before treatment" ar="النشاط قبل" />
-        <Chips items={LEVELS} value={f.before} onChange={v => set('before', v)} cls />
-        <L en="Pest activity now" ar="النشاط الآن" />
-        <Chips items={LEVELS} value={f.after} onChange={v => set('after', v)} cls />
-
-        <L en="Is the chemical working?" ar="هل المبيد فعال؟" />
-        <div className="res">
-          {Object.entries(RESULTS).map(([k, r]) => (
-            <button type="button" key={k} className={`rb ${r.c}${f.result === k ? ' on' : ''}`} aria-pressed={f.result === k} onClick={() => set('result', k)}>
-              <i className={r.c + '-bg'}>{r.icon}</i>{r.label}<span className="ar">{r.ar}</span>
-            </button>
-          ))}
-        </div>
-        <L en="How fast did it work?" ar="سرعة التأثير" />
-        <Chips items={SPEED} value={f.speed} onChange={v => set('speed', v)} />
-        <div className="two">
-          <div><L en="Dead pests found?" /><Chips items={['Yes', 'No']} value={f.dead} onChange={v => set('dead', v)} /></div>
-          <div><L en="Use it again for this?" /><Chips items={['Yes', 'No', 'Maybe']} value={f.reuse} onChange={v => set('reuse', v)} /></div>
-        </div>
-      </>}
-
-      {step === 3 && <>
-        <L en="Technician notes" ar="ملاحظات" />
-        <textarea id="notes" value={f.notes} onChange={e => set('notes', e.target.value)} placeholder="Where you treated, hygiene, why it worked or not…" />
-        <div className="two">
-          <div><L en="Follow-up visit?" /><Chips items={['Yes', 'No']} value={f.followUp} onChange={v => set('followUp', v || 'No')} /></div>
-          <div><L en="Follow-up date" /><input id="followDate" type="date" value={f.followDate} onChange={e => set('followDate', e.target.value)} disabled={f.followUp !== 'Yes'} /></div>
-        </div>
-        <L en="Photo" ar="صورة" />
-        <div className="photo">
-          <label className="filebtn"><Icon n="camera" />{f.photo ? 'Change photo' : 'Take photo'}<input type="file" accept="image/*" capture="environment" onChange={photo} /></label>
-          {f.photo && <><img src={f.photo} alt="Visit photo" /><button type="button" className="btn sm o" onClick={() => set('photo', '')}>Remove</button></>}
-        </div>
-      </>}
-
+  // ---------- my feedback ----------
+  if (stage === 'end') return (
+    <Shell>
+      <Q en="My feedback" ar="تقييمي" />
+      {saved.map(r => (
+        <div key={r.id} className="fb"><Dot c={RESULTS[r.result].c}>{RESULTS[r.result].icon}</Dot>
+          <div><b>{r.chemical}</b>{RESULTS[r.result].label} · {r.insect}{amountText(r) && ' · ' + amountText(r)}{r.photo && ' · photo added'}</div></div>
+      ))}
+      <p className="note">Saved on this phone.</p>
       <div className="bar">
-        {step > 1 && <button className="btn o" onClick={() => setStep(step - 1)}>Back</button>}
-        <button className="btn g" onClick={next}>{step < 3 ? 'Next' : editId ? 'Update check' : 'Save check'}</button>
+        <button className="btn o" onClick={() => router.replace('/')}>Done</button>
+        <button className="btn g" onClick={async () => { const s = await shareReviews(saved, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Send to office</button>
       </div>
     </Shell>
   );
-}
 
-export default function Page() {
-  return <Suspense fallback={<div className="splash" />}><Form /></Suspense>;
+  // ---------- the five questions ----------
+  if (!a || !chem) return <Shell />;
+  const pests = [...(chem.pests?.length ? chem.pests.slice(0, 5) : DEFAULT_PESTS), 'Other'];
+  const unit = UNITS[a.unit] || UNITS.ml;
+  return (
+    <Shell>
+      <Pill />
+      <div className="steps">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+
+      {step === 1 && <>
+        <Q en="Which insect?" ar="أي حشرة؟" />
+        <div className="g2">{pests.map(p => <Opt key={p} on={a.insect === p} onClick={() => set('insect', p)}><BugIcon n={p} />{p}<em>{PEST_AR[p]}</em></Opt>)}</div>
+      </>}
+
+      {step === 2 && <>
+        <Q en="How much did you use?" ar="كم استخدمت؟" />
+        <div className="g3">{unit.steps.map(n => <Opt key={n} cls="ml" on={!other && +a.amount === n} onClick={() => { setOther(false); set('amount', n); }}>{n}<small>{unit.label}</small></Opt>)}</div>
+        <Opt cls="row" on={other} onClick={() => { setOther(true); set('amount', ''); }}>Other amount <em>كمية أخرى</em></Opt>
+        {other && <input id="amount" type="number" inputMode="decimal" min="0" autoFocus value={a.amount} onChange={e => set('amount', e.target.value)} placeholder={`How many ${unit.label}?`} />}
+      </>}
+
+      {step === 3 && <>
+        <Q en="Right after, what did the insects do?" ar="ماذا فعلت الحشرات مباشرة؟" />
+        {Object.entries(AFTER).map(([k, o]) => <Opt key={k} cls="row" on={a.after === k} onClick={() => set('after', k)}><Dot c={o.c}>{o.icon}</Dot><span>{o.label}<em>{o.ar}</em></span></Opt>)}
+      </>}
+
+      {step === 4 && <>
+        <Q en="How many insects now?" ar="كم عدد الحشرات الآن؟" />
+        <div className="g2">{Object.entries(NOW).map(([k, o]) => <Opt key={k} on={a.now === k} onClick={() => set('now', k)}><Dot c={o.c}>{o.icon}</Dot>{o.label}<em>{o.ar}</em></Opt>)}</div>
+      </>}
+
+      {step === 5 && <>
+        <Q en="Any problem with the chemical?" ar="هل توجد مشكلة من المبيد؟" />
+        <div className="g2">
+          <Opt on={a.problems && !a.problems.length} onClick={() => set('problems', [])}><Dot c="g">✓</Dot>No problem<em>لا مشكلة</em></Opt>
+          {Object.entries(PROBLEMS).map(([k, o]) => {
+            const on = a.problems?.includes(k);
+            return <Opt key={k} on={on} onClick={() => set('problems', on ? a.problems.filter(x => x !== k) : [...(a.problems || []), k])}><BugIcon n={k} />{o.label}<em>{o.ar}</em></Opt>;
+          })}
+        </div>
+      </>}
+
+      <div className="bar"><button className="btn g" disabled={!answered} onClick={next}>Next</button></div>
+    </Shell>
+  );
 }

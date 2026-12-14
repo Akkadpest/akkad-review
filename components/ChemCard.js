@@ -24,8 +24,8 @@ export default function ChemCard({ c, reviews, children }) {
           <i className="a-bg" style={{ width: (s.partial / s.n) * 100 + '%' }} />
           <i className="x-bg" style={{ width: (s.none / s.n) * 100 + '%' }} />
         </div>
-        <div className="split"><span><b>{s.pWorking}%</b> working</span><span>{s.n} {s.n === 1 ? 'check' : 'checks'}</span><span>Activity down <b>{s.avgDrop}</b> levels</span></div>
-      </> : <p className="note">No field checks yet.</p>)}
+        <div className="split"><span><b>{s.pWorking}%</b> working</span><span>{s.n} {s.n === 1 ? 'review' : 'reviews'}</span><span><b>{s.problems}</b> with a problem</span></div>
+      </> : <p className="note">No reviews yet.</p>)}
     </div>
   );
 }

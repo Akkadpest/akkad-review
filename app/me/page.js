@@ -28,8 +28,8 @@ export default function Me() {
   const name = tech ? tech.name.replace(/\s+/g, '-').toLowerCase() : 'me';
 
   const csv = async () => {
-    if (!list.length) return toast('No checks to export');
-    const r = await shareFile(`akkad-checks-${name}-${today()}.csv`, toCSV(list), 'text/csv');
+    if (!list.length) return toast('No reviews to export');
+    const r = await shareFile(`akkad-reviews-${name}-${today()}.csv`, toCSV(list), 'text/csv');
     if (r === 'downloaded') toast('Excel file downloaded');
   };
   const backup = () => { download(`akkad-backup-${name}-${today()}.json`, JSON.stringify({ app: 'akkad-review', techId: tech.id, reviews: list }), 'application/json'); toast('Backup saved'); };
@@ -40,8 +40,8 @@ export default function Me() {
       const d = JSON.parse(await f.text());
       if (!Array.isArray(d.reviews)) throw 0;
       let n = 0;
-      for (const r of d.reviews) if (r?.id && r.customer) { await db.putReview({ ...r, techId: tech.id, techName: tech.name }); n++; }
-      await load(); toast(`Restored ${n} checks`);
+      for (const r of d.reviews) if (r?.id && r.chemical) { await db.putReview({ ...r, techId: tech.id, techName: tech.name }); n++; }
+      await load(); toast(`Restored ${n} reviews`);
     } catch { toast('Not a valid backup file'); }
   };
 
@@ -52,19 +52,19 @@ export default function Me() {
         <div className="grow"><b style={{ fontSize: 24 }}>{tech?.name}</b><small>{tech?.role}</small></div>
       </div>
       <div className="kp">
-        <div><b>{s.n}</b><small>Checks</small></div>
+        <div><b>{s.n}</b><small>Reviews</small></div>
         <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
-        <div><b>{s.avgDrop}</b><small>Avg activity drop</small></div>
+        <div><b>{s.problems}</b><small>Problems</small></div>
       </div>
 
       <h2>My data</h2>
       <div className="menu">
-        <button onClick={csv}><Icon n="download" />Send my checks to office (Excel)<Icon n="chev" /></button>
+        <button onClick={csv}><Icon n="download" />Send my reviews to office (Excel)<Icon n="chev" /></button>
         <button onClick={backup}><Icon n="download" />Save backup file<Icon n="chev" /></button>
         <button onClick={() => fileRef.current.click()}><Icon n="share" />Restore from backup<Icon n="chev" /></button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={restore} />
       </div>
-      <p className="note">Your checks are saved on this phone only. Send or back them up often.</p>
+      <p className="note">Your reviews are saved on this phone only. Send or back them up often.</p>
 
       <h2>More</h2>
       <div className="menu">

@@ -1,30 +1,34 @@
 # Akkad Field Review
 
 A phone app (PWA) for Akkad Pest Control technicians to check on site
-**whether each chemical is working**. Built with Next.js.
+**whether each chemical is working**, with a few tap questions. Built with Next.js.
 
 ## Pages
 | Page | What it does |
 |---|---|
 | Sign in | Technician opens the personal login link the admin sent them (by WhatsApp) |
-| Home | My numbers, big “New chemical check” button, recent checks |
-| New check | 3 steps: visit and problem → is the chemical working → notes and photo |
-| My checks | Search and filter my checks (working / partly / not working / follow-up) |
-| Check detail | Full record, share by WhatsApp, call, edit, delete, mark follow-up done |
-| Chemicals | Product list with actives, dose and field results |
+| Home | My numbers, big “Review chemicals” button, recent reviews |
+| Review | Choose chemicals → 5 tap questions for each → photo after a bad answer → My feedback → Send to office |
+| My reviews | Search and filter my reviews (working / partly / not working / with photo) |
+| Review detail | All answers and the photo, send to office, delete |
+| Chemicals | Product list with photos, actives and results |
 | Team | Akkad technicians |
-| Me | My stats, send my checks to the office (Excel), backup / restore, sign out |
-| Admin | PIN protected: add / edit chemicals and technicians, send login links, reports, change PIN |
+| Me | My stats, send my reviews to the office (Excel), backup / restore, sign out |
+| Admin | PIN protected: chemicals (photo, amount unit, insects shown), team and login links, reports with latest feedback and photos, change PIN |
 
-## What a check records
-Customer, mobile, location, property, pest problem, chemical, method, dose,
-days since treatment, pest activity before and now, result (working / partly /
-not working), how fast it worked, dead pests found, use again, notes,
-follow-up and photo.
+## The review questions (per chemical)
+1. Which insect?
+2. How much did you use? (ml, g, spots or traps – the admin sets this per chemical)
+3. Right after, what did the insects do? (came out and died / still moving / nothing happened)
+4. How many insects now? (none / less / same / more)
+5. Any problem with the chemical? (no problem / strong smell / stain / skin or eye irritation)
+
+The app decides the result: **Working**, **Partly** or **Not working**.
+A photo is required after a bad answer (nothing happened, same or more insects, or any problem).
 
 ## Where data is stored
-- Each technician's checks are saved **on their phone** (IndexedDB), separate per technician.
-- Technicians send their checks to the office from **Me → Send my checks (Excel)**.
+- Each technician's reviews are saved **on their phone** (IndexedDB), separate per technician.
+- Technicians send reviews with **Send to office** (WhatsApp, with photos) or **Me → Send my reviews (Excel)**.
 - The chemicals and team lists for **every phone** come from
   `data/chemicals.json` and `data/team.json`. The admin can edit them in the app
   (on that device), then use **Admin → Settings → Copy list** and paste into

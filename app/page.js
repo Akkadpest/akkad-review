@@ -25,17 +25,17 @@ export default function Home() {
         <Link href="/me" className="av" aria-label="My profile">{initials(tech?.name)}</Link>
       </div>
 
-      <Link href="/check" className="cta"><span><Icon n="plus" /></span>New chemical check</Link>
+      <Link href="/check" className="cta"><span><Icon n="plus" /></span>Review chemicals</Link>
 
       <div className="kp">
-        <div><b>{s.n}</b><small>My checks</small></div>
+        <div><b>{s.n}</b><small>My reviews</small></div>
         <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
-        <div><b>{s.due}</b><small>Follow-ups</small></div>
+        <div><b>{s.problems}</b><small>Problems</small></div>
       </div>
 
-      <h2>Recent checks {list?.length > 0 && <Link href="/reviews">See all</Link>}</h2>
+      <h2>Recent reviews {list?.length > 0 && <Link href="/reviews">See all</Link>}</h2>
       {list && !list.length && (
-        <div className="empty"><b>No checks yet</b>After a treatment, tap “New chemical check” to record if the chemical is working.</div>
+        <div className="empty"><b>No reviews yet</b>Tap “Review chemicals” to tell us which chemicals are working.</div>
       )}
       <div>{(list || []).slice(0, 5).map(r => <ReviewRow key={r.id} r={r} />)}</div>
     </Shell>

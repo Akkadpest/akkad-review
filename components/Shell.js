@@ -7,8 +7,8 @@ import Icon from './Icon';
 
 const NAV = [
   ['/', 'home', 'Home'],
-  ['/check', 'plus', 'New check'],
-  ['/reviews', 'list', 'My checks'],
+  ['/check', 'plus', 'Review'],
+  ['/reviews', 'list', 'My reviews'],
   ['/chemicals', 'flask', 'Chemicals'],
   ['/me', 'user', 'Me'],
 ];
@@ -33,7 +33,7 @@ export default function Shell({ children, title, sub, back, action }) {
   return (
     <>
       <main className="page">
-        {!online && <div className="offline">Offline – checks are saved on this phone</div>}
+        {!online && <div className="offline">Offline – reviews are saved on this phone</div>}
         {(title || back) && (
           <div className="ptitle">
             {back && <button className="iconbtn" onClick={() => router.back()} aria-label="Back"><Icon n="back" /></button>}

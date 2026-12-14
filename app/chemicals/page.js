@@ -10,7 +10,7 @@ export default function Chemicals() {
   const [list, setList] = useState([]);
   useEffect(() => { if (tech) db.reviewsFor(tech.id).then(setList).catch(() => {}); }, [tech]);
   return (
-    <Shell title="Chemicals" sub="Products in use and how they perform in your checks">
+    <Shell title="Chemicals" sub="Products in use and how they perform in your reviews">
       {chemicals.map(c => <ChemCard key={c.id} c={c} reviews={list.filter(r => r.chemicalId === c.id)} />)}
       {!chemicals.length && <div className="empty"><b>No chemicals yet</b>The admin adds products.</div>}
     </Shell>

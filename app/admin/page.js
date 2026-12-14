@@ -6,12 +6,13 @@ import ChemCard from '@/components/ChemCard';
 import Icon, { ProductPic } from '@/components/Icon';
 import PinPad from '@/components/PinPad';
 import { db, sortReviews } from '@/lib/db';
-import { PESTS, RESULTS, TYPES } from '@/lib/constants';
+import { PESTS, RESULTS, TYPES, UNITS, unitFor } from '@/lib/constants';
+import FeedbackCard from '@/components/FeedbackCard';
 import { removeItem, saveItem, setAdminPin } from '@/lib/settings';
 import { groupBy, initials, shareFile, shareText, stats, toCSV, today, uid } from '@/lib/util';
 import { linkMessage, makeLink } from '@/lib/link';
 
-const emptyChem = { name: '', actives: '', type: 'SC', size: '', dose: '', use: '', reg: '', image: '', pests: [] };
+const emptyChem = { name: '', actives: '', type: 'SC', size: '', dose: '', use: '', reg: '', image: '', unit: '', pests: [] };
 const emptyTech = { name: '', role: 'Technician', active: true };
 
 export default function Admin() {
@@ -107,9 +108,11 @@ export default function Admin() {
             <label className="filebtn"><Icon n="camera" />{item.image ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" onChange={e => pickPhoto(e, v => set('image', v))} /></label>
             {item.image && <button type="button" className="btn sm o" onClick={() => set('image', '')}>Remove</button>}
           </div>
+          <div className="fl">Technicians answer “How much did you use?” in</div>
+          <div className="chips">{Object.entries(UNITS).map(([k, u]) => <button key={k} type="button" className={'chip' + (unitFor(item) === k ? ' on' : '')} onClick={() => set('unit', k)}>{u.label} ({u.steps[0]}–{u.steps[5]})</button>)}</div>
           <div className="fl">Dose guide</div><input id="c-dose" value={item.dose} onChange={e => set('dose', e.target.value)} placeholder="e.g. 10 ml in 1 L water" />
           <div className="fl">Description</div><textarea id="c-use" value={item.use} onChange={e => set('use', e.target.value)} placeholder="How it works, where to use" />
-          <div className="fl">Target pests</div>
+          <div className="fl">Insects shown to the technician (first 5)</div>
           <div className="chips">{PESTS.map(p => { const on = item.pests.includes(p); return <button key={p} type="button" className={'chip' + (on ? ' on' : '')} onClick={() => set('pests', on ? item.pests.filter(x => x !== p) : [...item.pests, p])}>{p}</button>; })}</div>
         </> : <>
           <div className="fl">Name</div><input id="t-name" value={item.name} onChange={e => set('name', e.target.value)} placeholder="Technician name" />
@@ -136,8 +139,8 @@ export default function Admin() {
   const s = stats(all);
   const byTech = groupBy(all, r => r.techName);
   const exportAll = async () => {
-    if (!all.length) return toast('No checks on this device');
-    const r = await shareFile(`akkad-all-checks-${today()}.csv`, toCSV(all), 'text/csv');
+    if (!all.length) return toast('No reviews on this device');
+    const r = await shareFile(`akkad-all-reviews-${today()}.csv`, toCSV(all), 'text/csv');
     if (r === 'downloaded') toast('Excel file downloaded');
   };
   const copyJSON = async (name, data) => {
@@ -185,23 +188,26 @@ export default function Admin() {
 
       {tab === 'rep' && <>
         <div className="kp">
-          <div><b>{s.n}</b><small>Checks</small></div>
+          <div><b>{s.n}</b><small>Reviews</small></div>
           <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
-          <div><b>{s.due}</b><small>Follow-ups</small></div>
+          <div><b>{s.problems}</b><small>Problems</small></div>
         </div>
-        <p className="note">Checks saved on this device. To see all technicians, collect their Excel files.</p>
+        <p className="note">Reviews saved on this device. Technicians send theirs by WhatsApp or Excel from their phone.</p>
         <h2>By chemical</h2>
         {chemicals.map(c => <ChemCard key={c.id} c={c} reviews={all.filter(r => r.chemicalId === c.id)} />)}
         <h2>By technician</h2>
         <div className="menu">
           {byTech.map(([n, rs]) => { const t = stats(rs); return (
-            <div key={n} className="row"><span className="av">{initials(n)}</span><span className="grow"><b>{n}</b><small>{t.n} {t.n === 1 ? 'check' : 'checks'}</small></span><span className="r"><b style={{ color: 'var(--green)' }}>{t.pWorking}%</b> working</span></div>); })}
-          {!byTech.length && <p className="note" style={{ padding: '12px 0' }}>No checks yet.</p>}
+            <div key={n} className="row"><span className="av">{initials(n)}</span><span className="grow"><b>{n}</b><small>{t.n} {t.n === 1 ? 'review' : 'reviews'}</small></span><span className="r"><b style={{ color: 'var(--green)' }}>{t.pWorking}%</b> working</span></div>); })}
+          {!byTech.length && <p className="note" style={{ padding: '12px 0' }}>No reviews yet.</p>}
         </div>
         <h2>By result</h2>
         <div className="menu">
           {Object.entries(RESULTS).map(([k, r]) => <div key={k} className="row"><span className={'dot ' + r.c} /><span className="grow"><b>{r.label}</b></span><span className="r">{all.filter(x => x.result === k).length}</span></div>)}
         </div>
+        <h2>Latest feedback</h2>
+        {all.slice(0, 30).map(r => <FeedbackCard key={r.id} r={r} />)}
+        {!all.length && <p className="note">No reviews yet.</p>}
         <button className="btn g full" style={{ marginTop: 14 }} onClick={exportAll}><Icon n="download" size={18} />Export all to Excel</button>
       </>}
 
