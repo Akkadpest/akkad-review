@@ -30,6 +30,9 @@ A photo is required after a bad answer (nothing happened, same or more insects, 
 Every saved review is sent to a Google Sheet automatically. Setup steps: [`google-sheet/README.md`](google-sheet/README.md).
 Needs one Vercel environment variable: `SHEETS_URL` (the same way the pestcontrol.ae website saves to its sheet). `SHEET_SECRET` is optional.
 
+## Admin PIN
+Set `ADMIN_PIN` (4 numbers) in Vercel for one admin PIN on every phone. Until it is set, each device has its own PIN (starts as 1234).
+
 ## Where data is stored
 - Each technician's reviews are saved **on their phone** (IndexedDB), separate per technician.
 - Technicians send reviews with **Send to office** (WhatsApp, with photos) or **Me → Send my reviews (Excel)**.

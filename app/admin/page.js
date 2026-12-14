@@ -26,13 +26,26 @@ export default function Admin() {
   const [menu, setMenu] = useState(null);   // technician whose options are open
   const [all, setAll] = useState([]);
   const [sureNew, setSureNew] = useState(false);
+  const [shared, setShared] = useState(false);
 
   useEffect(() => { try { setOk(sessionStorage.getItem('akkad-admin') === '1'); } catch {} }, []);
+  // One PIN for all phones when ADMIN_PIN is set in Vercel; otherwise the PIN saved on this device.
+  useEffect(() => { fetch('/api/admin').then(r => r.json()).then(d => setShared(!!d.shared)).catch(() => {}); }, []);
   useEffect(() => {
     if (pin.length < 4) return;
-    if (pin === adminPin) { setOk(true); try { sessionStorage.setItem('akkad-admin', '1'); } catch {} }
-    else { setErr('Wrong PIN'); setPin(''); }
-  }, [pin, adminPin]);
+    let stop = false;
+    const pass = () => { setOk(true); try { sessionStorage.setItem('akkad-admin', '1'); } catch {} };
+    const fail = m => { setErr(m); setPin(''); };
+    (async () => {
+      let d = null;
+      try { d = await (await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })).json(); } catch {}
+      if (stop) return;
+      if (d && d.shared) { setShared(true); return d.ok ? pass() : fail('Wrong PIN'); }
+      if (!d && shared) return fail('No internet – admin needs internet');
+      return pin === adminPin ? pass() : fail('Wrong PIN');
+    })();
+    return () => { stop = true; };
+  }, [pin]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ok) db.allReviews().then(r => setAll(sortReviews(r))).catch(() => {}); }, [ok]);
 
   if (!ready) return <div className="splash" />;
@@ -43,7 +56,7 @@ export default function Admin() {
         <div className="grow"><h1>Admin</h1><p className="mut">Enter the admin PIN</p></div></div>
       <PinPad value={pin} onChange={v => { setPin(v); setErr(''); }} dark />
       <p className="err" style={{ color: 'var(--red)' }}>{err}</p>
-      {adminPin === '1234' && <p className="note" style={{ textAlign: 'center' }}>First time? The PIN is 1234. Change it in Settings.</p>}
+      {!shared && adminPin === '1234' && <p className="note" style={{ textAlign: 'center' }}>First time? The PIN is 1234. Change it in Settings.</p>}
     </main>
   );
 
@@ -223,13 +236,13 @@ export default function Admin() {
         <button className="btn g full" style={{ marginTop: 14 }} onClick={exportAll}><Icon n="download" size={18} />Export all to Excel</button>
       </>}
 
-      {tab === 'set' && <AdminSettings toast={toast} refresh={refresh} copyJSON={copyJSON} chemicals={chemicals} team={team}
+      {tab === 'set' && <AdminSettings shared={shared} toast={toast} refresh={refresh} copyJSON={copyJSON} chemicals={chemicals} team={team}
         lock={() => { try { sessionStorage.removeItem('akkad-admin'); } catch {} setOk(false); setPin(''); }} />}
     </main>
   );
 }
 
-function AdminSettings({ toast, refresh, copyJSON, chemicals, team, lock }) {
+function AdminSettings({ shared, toast, refresh, copyJSON, chemicals, team, lock }) {
   const [p1, setP1] = useState('');
   const change = async () => {
     if (!/^\d{4}$/.test(p1)) return toast('PIN must be 4 numbers');
@@ -237,10 +250,12 @@ function AdminSettings({ toast, refresh, copyJSON, chemicals, team, lock }) {
   };
   return <>
     <h2>Admin PIN</h2>
+    {shared ? <p className="note">One PIN is used on every phone. To change it: Vercel → Settings → Environment Variables → <b>ADMIN_PIN</b>, then Redeploy.</p> : <>
     <div className="two">
       <input id="newpin" inputMode="numeric" maxLength={4} value={p1} onChange={e => setP1(e.target.value.replace(/\D/g, ''))} placeholder="New 4-digit PIN" />
       <button className="btn" onClick={change}>Change PIN</button>
     </div>
+    <p className="note">This PIN is only for this device. For one PIN on every phone, add <b>ADMIN_PIN</b> (4 numbers) in Vercel.</p></>}
 
     <h2>Send to every phone</h2>
     <p className="note">Changes here are saved on this device. To give every technician the same chemicals and team, copy the list and paste it into the file on GitHub. Vercel updates the app for everyone.</p>
