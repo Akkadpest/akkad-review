@@ -42,7 +42,6 @@ export default function Review() {
   const chem = chemicals.find(c => c.id === a?.chemicalId);
   const set = (k, v) => setA(x => ({ ...x, [k]: v }));
   const top = () => scrollTo({ top: 0 });
-  const doneToday = id => mine.some(r => r.chemicalId === id);
 
   const start = c => { setA(blank(c)); setStep(1); setOther(false); setStage('q'); top(); };
   // several insects can be chosen; "Other" always stands alone
@@ -98,17 +97,17 @@ export default function Review() {
       <Q en="Which chemical do you want to review?" ar="اختر المبيد للتقييم" />
       <div className="g3">
         {chemicals.map(c => {
-          const done = doneToday(c.id);
+          const times = mine.filter(r => r.chemicalId === c.id).length;
           return (
-            <Opt key={c.id} cls={done ? 'was' : ''} disabled={done} onClick={() => start(c)}>
-              {done && <span className="tick">✓</span>}
-              <ProductPic c={c} w={34} />{c.name}{done && <em>Done · تم</em>}
+            <Opt key={c.id} onClick={() => start(c)}>
+              {times > 0 && <span className="tick">{times}</span>}
+              <ProductPic c={c} w={34} />{c.name}{times > 0 && <em className="was">Today: {times}</em>}
             </Opt>
           );
         })}
       </div>
       {!chemicals.length && <div className="empty"><b>No chemicals yet</b>The admin adds products.</div>}
-      <p className="note" style={{ textAlign: 'center', marginTop: 14 }}>Tap one chemical. When it is finished, come back and tap the next one.</p>
+      <p className="note" style={{ textAlign: 'center', marginTop: 14 }}>Tap one chemical. You can review the same chemical again for the next customer.</p>
     </Shell>
   );
 
@@ -131,7 +130,6 @@ export default function Review() {
 
   // ---------- finished: my feedback ----------
   if (stage === 'end') {
-    const left = chemicals.filter(c => !doneToday(c.id)).length;
     return (
       <Shell>
         <div className="donebox" style={{ paddingTop: 10 }}><Dot c="g">✓</Dot><b>{chem?.name} is done</b><em>تم</em></div>
@@ -140,7 +138,7 @@ export default function Review() {
           <div key={r.id} className="fb"><Dot c={RESULTS[r.result].c}>{RESULTS[r.result].icon}</Dot>
             <div><b>{r.chemical}</b>{RESULTS[r.result].label} · {r.insect}{amountText(r) && ' · ' + amountText(r)}{r.photo && ' · photo added'}</div></div>
         ))}
-        {left > 0 && <button className="btn g full" style={{ marginTop: 6 }} onClick={() => { setA(null); setStage('pick'); top(); }}><Icon n="plus" size={20} />Review another chemical</button>}
+        <button className="btn g full" style={{ marginTop: 6 }} onClick={() => { setA(null); setStage('pick'); top(); }}><Icon n="plus" size={20} />Review another chemical</button>
         <div className="bar">
           <button className="btn o" onClick={() => router.replace('/')}>Done</button>
           <button className="btn" onClick={async () => { const s = await shareReviews(mine, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Send to office</button>

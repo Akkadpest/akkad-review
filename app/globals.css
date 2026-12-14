@@ -212,5 +212,5 @@ dl.info dd{margin:0;font-weight:600}
 .fb img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
 .bar .btn:disabled{background:var(--line);color:var(--soft);opacity:1}
 .opt:disabled{cursor:default}
-.opt.was{opacity:.55}.opt.was em{color:var(--green);font-weight:700}
+.opt em.was{color:var(--green);font-weight:700;font-family:inherit}
 .g3.bugs .opt{min-height:118px;font-size:14px;padding:10px 2px}.g3.bugs .opt em{font-size:13px}
