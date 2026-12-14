@@ -176,6 +176,8 @@ dl.info dd{margin:0;font-weight:600}
 .trow:last-child{border-bottom:0}
 .menu .trow > button.grow{border:0;padding:10px 0;min-height:60px}
 .trow small{display:block;color:var(--soft);font-weight:500;font-size:13px}
-.menu .trow .btn{width:auto;border:0;padding:8px 12px;min-height:40px;color:#fff;flex:none}
-.menu .trow .btn svg{margin:0;color:#fff}
+.menu .trow .btn{width:auto;border:0;padding:8px 10px;min-height:44px;flex:none;gap:5px}
+.menu .trow .btn.g{color:#fff}.menu .trow .btn.o{background:var(--card)}
+.menu .trow .btn svg{margin:0;color:inherit}
+.trow{gap:6px}
 .pic{object-fit:contain;flex:none;background:#fff;border-radius:12px;padding:4px}

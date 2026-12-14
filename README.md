@@ -32,7 +32,9 @@ follow-up and photo.
 - First admin PIN: **1234** — change it in Admin → Settings.
 
 ## Login links
-Admin → Team → **Link** next to a technician sends their personal link (WhatsApp).
+Admin → Team → **Send** shares a technician's personal link (WhatsApp); **Copy** copies it.
+Open the technician and tap **New link** to regenerate it; the old link stops working
+once `data/team.json` is updated on GitHub.
 The link carries the technician's name, so it works straight away, even for
 someone added today. Opening it once signs the phone in; the app remembers it.
 Marking a technician **Not active** (and updating `data/team.json`) signs them out.

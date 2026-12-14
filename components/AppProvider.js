@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { loadSettings } from '@/lib/settings';
+import { linkIsOld } from '@/lib/link';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -33,7 +34,7 @@ export default function AppProvider({ children }) {
 
   // the team list has the latest name; a technician marked "not active" is signed out
   const listed = profile && settings.team.find(t => t.id === profile.id);
-  const tech = !profile || listed?.active === false ? null : { ...profile, ...(listed || {}) };
+  const tech = !profile || listed?.active === false || linkIsOld(profile, listed) ? null : { ...profile, ...(listed || {}) };
 
   return (
     <Ctx.Provider value={{ ...settings, ready, tech, signIn, signOut, refresh, toast }}>

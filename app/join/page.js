@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { Logo } from '@/components/Icon';
-import { readLink } from '@/lib/link';
+import { linkIsOld, readLink } from '@/lib/link';
 
 function Join() {
   const { ready, team, signIn } = useApp();
@@ -15,7 +15,7 @@ function Join() {
     if (!ready) return;
     const p = readLink(d);
     const listed = p && team.find(t => t.id === p.id);
-    if (!p || listed?.active === false) { setBad(true); return; }
+    if (!p || listed?.active === false || linkIsOld(p, listed)) { setBad(true); return; }
     signIn(p);
     router.replace('/');
   }, [ready, d]); // eslint-disable-line

@@ -23,6 +23,7 @@ export default function Admin() {
   const [tab, setTab] = useState('chem');
   const [edit, setEdit] = useState(null);   // {kind, item}
   const [all, setAll] = useState([]);
+  const [sureNew, setSureNew] = useState(false);
 
   useEffect(() => { try { setOk(sessionStorage.getItem('akkad-admin') === '1'); } catch {} }, []);
   useEffect(() => {
@@ -74,6 +75,13 @@ export default function Admin() {
     const r = await shareText(linkMessage(t, link), 'Akkad login link');
     if (r === 'copied') toast('Link copied – paste it in WhatsApp');
   };
+  const newLink = async () => {
+    if (!sureNew) { setSureNew(true); return; }
+    const item = { ...edit.item, lv: Date.now() };
+    await saveItem('team', item); await refresh();
+    setEdit({ kind: 'team', item }); setSureNew(false);
+    toast('New link ready – send it to the technician');
+  };
   const copyLink = async t => {
     try { await navigator.clipboard.writeText(makeLink(t)); toast('Link copied'); } catch { toast('Copy not allowed – use Send link'); }
   };
@@ -83,7 +91,7 @@ export default function Admin() {
     const { kind, item } = edit;
     return (
       <main className="page">
-        <div className="ptitle"><button className="iconbtn" onClick={() => setEdit(null)} aria-label="Back"><Icon n="back" /></button>
+        <div className="ptitle"><button className="iconbtn" onClick={() => { setEdit(null); setSureNew(false); }} aria-label="Back"><Icon n="back" /></button>
           <div className="grow"><h1>{item.id ? 'Edit' : 'Add'} {kind === 'chem' ? 'chemical' : 'technician'}</h1></div></div>
         {kind === 'chem' ? <>
           <div className="fl">Product name</div><input id="c-name" value={item.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Midos Energy Forte" />
@@ -112,7 +120,8 @@ export default function Admin() {
           {item.id && <>
             <div className="fl">Login link</div>
             <div className="linkbox">{makeLink(item)}</div>
-            <div className="btns"><button type="button" className="btn g sm" onClick={() => sendLink(item)}><Icon n="share" size={18} />Send link</button><button type="button" className="btn o sm" onClick={() => copyLink(item)}>Copy link</button></div>
+            <div className="btns"><button type="button" className="btn g sm" onClick={() => sendLink(item)}><Icon n="share" size={18} />Send link</button><button type="button" className="btn o sm" onClick={() => copyLink(item)}><Icon n="copy" size={18} />Copy link</button><button type="button" className="btn o sm" onClick={newLink}><Icon n="refresh" size={18} />{sureNew ? 'Tap again to make a new link' : 'New link'}</button></div>
+            <p className="note">“New link” makes a fresh link for this technician. The old link stops working on every phone after you update the team list on GitHub (Settings → Copy team list).</p>
           </>}
         </>}
         <div className="bar">
@@ -162,13 +171,16 @@ export default function Admin() {
                 <span className="av">{initials(t.name)}</span>
                 <span className="grow">{t.name}<small>{t.role}{t.active === false ? ' · not active' : ''}</small></span>
               </button>
-              {t.active !== false && <button className="btn sm g" onClick={() => sendLink(t)} aria-label={`Send login link to ${t.name}`}><Icon n="share" size={16} />Link</button>}
+              {t.active !== false && <>
+                <button className="btn sm o" onClick={() => copyLink(t)} aria-label={`Copy login link for ${t.name}`}><Icon n="copy" size={16} />Copy</button>
+                <button className="btn sm g" onClick={() => sendLink(t)} aria-label={`Send login link to ${t.name}`}><Icon n="share" size={16} />Send</button>
+              </>}
             </div>
           ))}
           {!team.length && <p className="note" style={{ padding: '12px 0' }}>No technicians yet. Add your Akkad team below.</p>}
         </div>
         <button className="btn g full" style={{ marginTop: 12 }} onClick={() => setEdit({ kind: 'team', item: { ...emptyTech } })}>+ Add technician</button>
-        <p className="note">Tap <b>Link</b> to send a technician their personal login link by WhatsApp. They open it once on their phone and they are signed in.</p>
+        <p className="note">Tap <b>Send</b> to share a technician's personal login link by WhatsApp, or <b>Copy</b> to paste it yourself. They open it once on their phone and they are signed in.</p>
       </>}
 
       {tab === 'rep' && <>
