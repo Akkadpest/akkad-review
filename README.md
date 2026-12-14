@@ -28,7 +28,7 @@ A photo is required after a bad answer (nothing happened, same or more insects, 
 
 ## Google Sheet (office database)
 Every saved review is sent to a Google Sheet automatically. Setup steps: [`google-sheet/README.md`](google-sheet/README.md).
-Needs two Vercel environment variables: `SHEET_URL` and `SHEET_SECRET`.
+Needs one Vercel environment variable: `SHEETS_URL` (the same way the pestcontrol.ae website saves to its sheet). `SHEET_SECRET` is optional.
 
 ## Where data is stored
 - Each technician's reviews are saved **on their phone** (IndexedDB), separate per technician.

@@ -1,6 +1,7 @@
 // Akkad Field Review → Google Sheet
-// 1. Change the password below (any words you like). Put the SAME password in Vercel as SHEET_SECRET.
-const SECRET = 'CHANGE-THIS-PASSWORD';
+// 1. Optional: type a password between the quotes and put the SAME password in Vercel as SHEET_SECRET.
+//    Leave it empty to work like the pestcontrol.ae website sheet (address only).
+const SECRET = '';
 
 const HEAD = ['Received', 'Date', 'Technician', 'Chemical', 'Result', 'Insects', 'Amount', 'Unit',
   'Right after', 'Insects now', 'Problems', 'Photo', 'Review ID'];
@@ -44,7 +45,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const data = JSON.parse(e.postData.contents);
-    if (data.secret !== SECRET) return out({ ok: false, error: 'wrong_password' });
+    if (SECRET && data.secret !== SECRET) return out({ ok: false, error: 'wrong_password' });
     lock.waitLock(20000);
     const sh = feedbackSheet_();
     const last = sh.getLastRow();

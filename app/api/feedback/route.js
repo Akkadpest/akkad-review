@@ -1,12 +1,13 @@
 // Receives reviews from the phones and writes them to the Google Sheet
 // (through the Apps Script in /google-sheet). The sheet address and password
-// stay on the server: set SHEET_URL and SHEET_SECRET in Vercel.
+// stay on the server: set SHEETS_URL in Vercel (same name as the pestcontrol.ae
+// website uses). SHEET_SECRET is an optional extra password.
 import { AFTER, NOW, PROBLEMS, RESULTS, UNITS } from '@/lib/constants';
 
 const str = (v, n = 120) => String(v ?? '').slice(0, n);
 
 export async function POST(req) {
-  const url = process.env.SHEET_URL;
+  const url = process.env.SHEETS_URL || process.env.SHEET_URL;
   if (!url) return Response.json({ ok: false, error: 'not_configured' }, { status: 503 });
 
   let body;
