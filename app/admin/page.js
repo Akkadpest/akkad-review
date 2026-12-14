@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import ChemCard from '@/components/ChemCard';
@@ -27,6 +27,7 @@ export default function Admin() {
   const [all, setAll] = useState([]);
   const [sureNew, setSureNew] = useState(false);
   const [shared, setShared] = useState(false);
+  const [src, setSrc] = useState('');
 
   useEffect(() => { try { setOk(sessionStorage.getItem('akkad-admin') === '1'); } catch {} }, []);
   // One PIN for all phones when ADMIN_PIN is set in Vercel; otherwise the PIN saved on this device.
@@ -34,7 +35,7 @@ export default function Admin() {
   useEffect(() => {
     if (pin.length < 4) return;
     let stop = false;
-    const pass = () => { setOk(true); try { sessionStorage.setItem('akkad-admin', '1'); } catch {} };
+    const pass = () => { setOk(true); try { sessionStorage.setItem('akkad-admin', '1'); sessionStorage.setItem('akkad-admin-pin', pin); } catch {} };
     const fail = m => { setErr(m); setPin(''); };
     (async () => {
       let d = null;
@@ -46,7 +47,21 @@ export default function Admin() {
     })();
     return () => { stop = true; };
   }, [pin]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (ok) db.allReviews().then(r => setAll(sortReviews(r))).catch(() => {}); }, [ok]);
+  // Reports: every technician's reviews from the Google Sheet, plus any saved on this device
+  const loadAll = useCallback(async () => {
+    const local = await db.allReviews().catch(() => []);
+    let remote = [], state = 'device';
+    try {
+      const r = await fetch('/api/feedback', { headers: { 'x-admin-pin': sessionStorage.getItem('akkad-admin-pin') || '' }, cache: 'no-store' });
+      const d = await r.json();
+      if (d.ok) { remote = d.reviews; state = 'sheet'; } else state = d.error || 'device';
+    } catch { state = 'offline'; }
+    const ids = new Set(local.map(r => r.id));
+    const byName = n => chemicals.find(c => c.name === n)?.id || '';
+    setAll(sortReviews([...local, ...remote.filter(r => !ids.has(r.id)).map(r => ({ ...r, chemicalId: byName(r.chemical) }))]));
+    setSrc(state);
+  }, [chemicals]);
+  useEffect(() => { if (ok && ready) loadAll(); }, [ok, ready, loadAll]);
 
   if (!ready) return <div className="splash" />;
 
@@ -217,7 +232,15 @@ export default function Admin() {
           <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
           <div><b>{s.problems}</b><small>Problems</small></div>
         </div>
-        <p className="note">This page shows reviews saved on this device. All technicians’ reviews go to your Google Sheet.</p>
+        <p className="note">{{
+          sheet: 'All technicians – from your Google Sheet.',
+          need_pin: 'Showing this device only. To see all technicians here, add ADMIN_PIN in Vercel.',
+          wrong_pin: 'Showing this device only. Lock admin (Settings) and enter the PIN again.',
+          not_configured: 'Showing this device only. SHEETS_URL is not set in Vercel.',
+          old_script: 'Showing this device only. Update the Google Sheet script (paste the new Code.gs and deploy a new version).',
+          sheet_unreachable: 'Showing this device only. Could not reach the Google Sheet.',
+          offline: 'Showing this device only. No internet.',
+        }[src] || 'Loading…'} <button className="lnk" onClick={loadAll}>Refresh</button></p>
         <h2>By chemical</h2>
         {chemicals.map(c => <ChemCard key={c.id} c={c} reviews={all.filter(r => r.chemicalId === c.id)} />)}
         <h2>By technician</h2>

@@ -24,3 +24,9 @@ Every review a technician saves is sent to your sheet automatically
 - Photos are saved in your Google Drive folder **Akkad review photos**; the sheet has the link.
 
 If you change `Code.gs` later: **Deploy → Manage deployments → Edit → Version: New version → Deploy**.
+
+## Updating the script later
+When `Code.gs` changes in the repo: paste the new code in Apps Script, **Save**, then **Deploy → Manage deployments → pencil (Edit) → Version: New version → Deploy**. The URL stays the same, so nothing changes in Vercel.
+
+## Admin Reports
+Admin → Reports shows every technician's reviews from this sheet. It needs `ADMIN_PIN` set in Vercel.

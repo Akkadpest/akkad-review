@@ -14,6 +14,7 @@ export default function FeedbackCard({ r }) {
         {(r.problems || []).map(p => PROBLEMS[p]?.label).join(', ') || 'No problem'}
       </div>
       {r.photo && <a href={r.photo} target="_blank" rel="noopener"><img src={r.photo} alt="Photo from technician" /></a>}
+      {!r.photo && r.photoUrl && <a className="btn sm o" href={r.photoUrl} target="_blank" rel="noopener">Photo</a>}
     </div>
   );
 }

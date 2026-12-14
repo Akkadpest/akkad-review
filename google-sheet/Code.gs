@@ -39,6 +39,21 @@ function photoFolder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder('Akkad review photos');
 }
 
+// The admin Reports page reads the latest reviews from here
+function listRows_() {
+  const sh = feedbackSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const n = Math.min(last - 1, 1000);
+  const tz = Session.getScriptTimeZone();
+  return sh.getRange(last - n + 1, 1, n, HEAD.length).getValues().map(function (v) {
+    const d = v[1] instanceof Date ? Utilities.formatDate(v[1], tz, 'yyyy-MM-dd') : String(v[1]);
+    return { received: v[0] instanceof Date ? v[0].getTime() : 0, date: d, technician: String(v[2]), chemical: String(v[3]),
+      result: String(v[4]), insects: String(v[5]), amount: String(v[6]), unit: String(v[7]), after: String(v[8]),
+      now: String(v[9]), problems: String(v[10]), photo: String(v[11]), id: String(v[12]) };
+  });
+}
+
 // The app sends reviews here
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -46,6 +61,7 @@ function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
     if (SECRET && data.secret !== SECRET) return out({ ok: false, error: 'wrong_password' });
+    if (data.action === 'list') return out({ ok: true, rows: listRows_() });
     lock.waitLock(20000);
     const sh = feedbackSheet_();
     const last = sh.getLastRow();

@@ -39,3 +39,33 @@ export async function POST(req) {
     return Response.json({ ok: false, error: 'sheet_unreachable' }, { status: 502 });
   }
 }
+
+// Admin Reports: read every technician's reviews back from the sheet.
+// Only with the shared admin PIN (ADMIN_PIN in Vercel).
+const keyOf = (map, label) => Object.keys(map).find(k => map[k].label === label) || '';
+
+export async function GET(req) {
+  const pin = process.env.ADMIN_PIN || '';
+  if (!/^\d{4}$/.test(pin)) return Response.json({ ok: false, error: 'need_pin' }, { status: 403 });
+  if (req.headers.get('x-admin-pin') !== pin) return Response.json({ ok: false, error: 'wrong_pin' }, { status: 401 });
+  const url = process.env.SHEETS_URL || process.env.SHEET_URL;
+  if (!url) return Response.json({ ok: false, error: 'not_configured' }, { status: 503 });
+  try {
+    const res = await fetch(url, {
+      method: 'POST', redirect: 'follow', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret: process.env.SHEET_SECRET || '', action: 'list' }),
+    });
+    const out = await res.json();
+    if (!out.ok || !Array.isArray(out.rows)) return Response.json({ ok: false, error: 'old_script' }, { status: 502 });
+    const reviews = out.rows.filter(r => r.id).map(r => ({
+      id: r.id, date: r.date, created: r.received || 0, techName: r.technician, chemical: r.chemical,
+      result: keyOf(RESULTS, r.result), insect: r.insects, insects: r.insects ? r.insects.split(', ') : [],
+      amount: r.amount, unit: keyOf(UNITS, r.unit), after: keyOf(AFTER, r.after), now: keyOf(NOW, r.now),
+      problems: r.problems.split(', ').map(l => keyOf(PROBLEMS, l)).filter(Boolean),
+      photoUrl: /^https:\/\//.test(r.photo) ? r.photo : '', synced: true,
+    }));
+    return Response.json({ ok: true, reviews }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return Response.json({ ok: false, error: 'sheet_unreachable' }, { status: 502 });
+  }
+}

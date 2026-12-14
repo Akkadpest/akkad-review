@@ -222,3 +222,4 @@ button.trow{width:100%;padding:10px 0;min-height:60px;background:none;border:0;c
 .sheethead{display:flex;align-items:center;gap:12px;padding:4px 2px 8px}
 .sheethead small{display:block;font-weight:400;color:var(--soft)}
 .sopt{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border:0;border-radius:14px;background:var(--tile);color:inherit;font:inherit;font-weight:600;text-align:start;cursor:pointer}
+.lnk{background:none;border:0;color:var(--green);font:inherit;font-weight:700;cursor:pointer;padding:0 4px;text-decoration:underline}
