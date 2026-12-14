@@ -23,6 +23,7 @@ export default function Admin() {
   const [err, setErr] = useState('');
   const [tab, setTab] = useState('chem');
   const [edit, setEdit] = useState(null);   // {kind, item}
+  const [menu, setMenu] = useState(null);   // technician whose options are open
   const [all, setAll] = useState([]);
   const [sureNew, setSureNew] = useState(false);
 
@@ -78,11 +79,14 @@ export default function Admin() {
   };
   const newLink = async () => {
     if (!sureNew) { setSureNew(true); return; }
-    const item = { ...edit.item, lv: Date.now() };
+    const item = { ...(edit ? edit.item : menu), lv: Date.now() };
     await saveItem('team', item); await refresh();
-    setEdit({ kind: 'team', item }); setSureNew(false);
+    if (edit) setEdit({ kind: 'team', item }); else setMenu(item);
+    setSureNew(false);
     toast('New link ready – send it to the technician');
   };
+  const waLink = t => window.open('https://wa.me/?text=' + encodeURIComponent(linkMessage(t, makeLink(t))), '_blank');
+  const closeMenu = () => { setMenu(null); setSureNew(false); };
   const copyLink = async t => {
     try { await navigator.clipboard.writeText(makeLink(t)); toast('Link copied'); } catch { toast('Copy not allowed – use Send link'); }
   };
@@ -169,21 +173,29 @@ export default function Admin() {
       {tab === 'team' && <>
         <div className="menu">
           {team.map(t => (
-            <div key={t.id} className="trow">
-              <button className="grow" onClick={() => setEdit({ kind: 'team', item: { ...emptyTech, ...t } })}>
-                <span className="av">{initials(t.name)}</span>
-                <span className="grow">{t.name}<small>{t.role}{t.active === false ? ' · not active' : ''}</small></span>
-              </button>
-              {t.active !== false && <>
-                <button className="btn sm o" onClick={() => copyLink(t)} aria-label={`Copy login link for ${t.name}`}><Icon n="copy" size={16} />Copy</button>
-                <button className="btn sm g" onClick={() => sendLink(t)} aria-label={`Send login link to ${t.name}`}><Icon n="share" size={16} />Send</button>
-              </>}
-            </div>
+            <button key={t.id} className="trow" onClick={() => { setMenu({ ...emptyTech, ...t }); setSureNew(false); }}>
+              <span className="av">{initials(t.name)}</span>
+              <span className="grow">{t.name}<small>{t.role}{t.active === false ? ' · not active' : ''}</small></span>
+              <Icon n="chev" size={20} />
+            </button>
           ))}
           {!team.length && <p className="note" style={{ padding: '12px 0' }}>No technicians yet. Add your Akkad team below.</p>}
         </div>
         <button className="btn g full" style={{ marginTop: 12 }} onClick={() => setEdit({ kind: 'team', item: { ...emptyTech } })}>+ Add technician</button>
-        <p className="note">Tap <b>Send</b> to share a technician's personal login link by WhatsApp, or <b>Copy</b> to paste it yourself. They open it once on their phone and they are signed in.</p>
+        <p className="note">Tap a name to send or copy the personal login link. The technician opens it once on their phone and is signed in.</p>
+        {menu && <div className="sheetbg" onClick={closeMenu}>
+          <div className="sheet" role="dialog" aria-label={`Options for ${menu.name}`} onClick={e => e.stopPropagation()}>
+            <div className="sheethead"><span className="av">{initials(menu.name)}</span><b className="grow">{menu.name}<small>{menu.role}{menu.active === false ? ' · not active' : ''}</small></b>
+              <button className="iconbtn" onClick={closeMenu} aria-label="Close">✕</button></div>
+            {menu.active !== false && <>
+              <button className="opt" onClick={() => waLink(menu)}><Icon n="share" />Send link by WhatsApp</button>
+              <button className="opt" onClick={() => copyLink(menu)}><Icon n="copy" />Copy link</button>
+              <button className="opt" onClick={() => window.open(makeLink(menu), '_blank')}><Icon n="plus" />Open as {menu.name} (test a review)</button>
+              <button className="opt" onClick={newLink}><Icon n="refresh" />{sureNew ? 'Tap again to make a new link' : 'Make a new link'}</button>
+            </>}
+            <button className="opt" onClick={() => { setEdit({ kind: 'team', item: menu }); setMenu(null); }}><Icon n="edit" />Edit name / active</button>
+          </div>
+        </div>}
       </>}
 
       {tab === 'rep' && <>
