@@ -48,9 +48,6 @@ export default function Login() {
           <p className="err" role="alert">{err}</p>
           <button className="btn g full" disabled={!name.trim() || !pw || busy}>{busy ? 'Checking…' : 'Sign in'}</button>
         </form>
-        <div className="foot">
-          <button className="link" onClick={() => router.push('/admin')}>Admin</button>
-        </div>
       </div>
     </div>
   );

@@ -76,7 +76,6 @@ export default function Me() {
       <h2>More</h2>
       <div className="menu">
         <Link href="/team"><Icon n="team" />Our team<Icon n="chev" /></Link>
-        <Link href="/admin"><Icon n="lock" />Admin<Icon n="chev" /></Link>
         {install && <button onClick={async () => { install.prompt(); await install.userChoice; setInstall(null); }}><Icon n="download" />Install app on this phone<Icon n="chev" /></button>}
         <button onClick={() => { if (confirmOut) { signOut(); router.replace('/login'); } else setConfirmOut(true); }}><Icon n="logout" />{confirmOut ? 'Tap again – you will need your link to sign in' : 'Sign out'}<Icon n="chev" /></button>
       </div>
