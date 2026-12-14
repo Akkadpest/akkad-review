@@ -8,7 +8,7 @@ A phone app (PWA) for Akkad Pest Control technicians to check on site
 |---|---|
 | Sign in | Technician opens the personal login link the admin sent them (by WhatsApp) |
 | Home | My numbers, big “Review chemicals” button, recent reviews |
-| Review | Choose chemicals → 5 tap questions for each → photo after a bad answer → My feedback → Send to office |
+| Review | Tap one chemical → 5 tap questions → photo after a bad answer → My feedback → back to pick the next chemical |
 | My reviews | Search and filter my reviews (working / partly / not working / with photo) |
 | Review detail | All answers and the photo, send to office, delete |
 | Chemicals | Product list with photos, actives and results |
@@ -17,7 +17,7 @@ A phone app (PWA) for Akkad Pest Control technicians to check on site
 | Admin | PIN protected: chemicals (photo, amount unit, insects shown), team and login links, reports with latest feedback and photos, change PIN |
 
 ## The review questions (per chemical)
-1. Which insect?
+1. Which insects? (more than one allowed; “Other” stands alone)
 2. How much did you use? (ml, g, spots or traps – the admin sets this per chemical)
 3. Right after, what did the insects do? (came out and died / still moving / nothing happened)
 4. How many insects now? (none / less / same / more)

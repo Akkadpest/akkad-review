@@ -9,70 +9,67 @@ import { db } from '@/lib/db';
 import { AFTER, DEFAULT_PESTS, NOW, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
 import { amountText, photoReason, shareReviews, today, uid, verdict } from '@/lib/util';
 
-const blank = c => ({ chemicalId: c.id, chemical: c.name, unit: unitFor(c), insect: '', amount: '', after: '', now: '', problems: null, photo: '' });
+const blank = c => ({ chemicalId: c.id, chemical: c.name, unit: unitFor(c), insects: [], amount: '', after: '', now: '', problems: null, photo: '' });
 
 const Q = ({ en, ar }) => <><p className="q">{en}</p><p className="qa">{ar}</p></>;
-const Opt = ({ on, onClick, children, cls = '' }) => <button type="button" className={`opt ${cls}${on ? ' on' : ''}`} aria-pressed={!!on} onClick={onClick}>{children}</button>;
+const Opt = ({ on, onClick, children, cls = '', disabled }) => <button type="button" className={`opt ${cls}${on ? ' on' : ''}`} aria-pressed={!!on} disabled={disabled} onClick={onClick}>{children}</button>;
 const Dot = ({ c, children }) => <span className={`c ${c}-bg`}>{children}</span>;
 
 export default function Review() {
   const { tech, chemicals, toast } = useApp();
   const router = useRouter();
-  const [stage, setStage] = useState('pick');     // pick → q → photo → done → end
-  const [picked, setPicked] = useState([]);       // chemical ids, in order
-  const [answers, setAnswers] = useState([]);     // one per picked chemical
-  const [i, setI] = useState(0);                  // which chemical
+  const [stage, setStage] = useState('pick');     // pick → q → photo → end
+  const [a, setA] = useState(null);               // answers for the chemical being reviewed
   const [step, setStep] = useState(1);            // question 1..5
   const [other, setOther] = useState(false);
-  const [saved, setSaved] = useState(null);
+  const [mine, setMine] = useState([]);           // my reviews saved today
   const key = tech ? 'review-draft-' + tech.id : null;
+
+  const loadToday = () => tech && db.reviewsFor(tech.id).then(l => setMine(l.filter(r => r.date === today()).sort((x, y) => x.created - y.created))).catch(() => {});
+  useEffect(() => { loadToday(); }, [tech]); // eslint-disable-line
 
   // bring back an unfinished review
   useEffect(() => {
     if (!key) return;
-    db.get(key).then(d => {
-      if (d?.picked?.length && d.stage !== 'end') { setPicked(d.picked); setAnswers(d.answers); setI(d.i); setStep(d.step); setStage(d.stage); toast('Unfinished review restored'); }
-    }).catch(() => {});
+    db.get(key).then(d => { if (d?.a?.chemicalId) { setA(d.a); setStep(d.step); setStage(d.stage); toast('Unfinished review restored'); } }).catch(() => {});
   }, [key]); // eslint-disable-line
   useEffect(() => {
     if (!key || stage === 'end') return;
-    const t = setTimeout(() => db.set(key, stage === 'pick' && !picked.length ? null : { picked, answers, i, step, stage }).catch(() => {}), 300);
+    const t = setTimeout(() => db.set(key, stage === 'pick' ? null : { a, step, stage }).catch(() => {}), 300);
     return () => clearTimeout(t);
-  }, [key, picked, answers, i, step, stage]);
+  }, [key, a, step, stage]);
 
-  const a = answers[i];
-  const chem = chemicals.find(c => c.id === picked[i]);
-  const set = (k, v) => setAnswers(list => list.map((x, n) => (n === i ? { ...x, [k]: v } : x)));
+  const chem = chemicals.find(c => c.id === a?.chemicalId);
+  const set = (k, v) => setA(x => ({ ...x, [k]: v }));
   const top = () => scrollTo({ top: 0 });
+  const doneToday = id => mine.some(r => r.chemicalId === id);
 
-  const start = () => {
-    const list = chemicals.filter(c => picked.includes(c.id));
-    setPicked(list.map(c => c.id)); setAnswers(list.map(blank)); setI(0); setStep(1); setStage('q'); top();
+  const start = c => { setA(blank(c)); setStep(1); setOther(false); setStage('q'); top(); };
+  // several insects can be chosen; "Other" always stands alone
+  const tapInsect = p => set('insects', p === 'Other' ? (a.insects.includes('Other') ? [] : ['Other'])
+    : a.insects.includes(p) ? a.insects.filter(x => x !== p) : [...a.insects.filter(x => x !== 'Other'), p]);
+
+  const answered = a && { 1: a.insects?.length, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
+  const save = async () => {
+    const now = Date.now();
+    const rec = { ...a, insect: a.insects.join(', '), problems: a.problems || [], result: verdict(a), id: uid('r'), created: now, date: today(), techId: tech.id, techName: tech.name };
+    try {
+      await db.putReview(rec); await db.set(key, null);
+      await loadToday(); setStage('end'); top();
+    } catch { toast('Could not save – phone storage is full or blocked'); }
   };
-  const answered = a && { 1: a.insect, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
   const next = () => {
     if (!answered) return toast('Tap an answer first');
     setOther(false); top();
     if (step < 5) return setStep(step + 1);
-    setStage(photoReason(a) && !a.photo ? 'photo' : 'done');
+    if (photoReason(a) && !a.photo) return setStage('photo');
+    save();
   };
   const back = () => {
     setOther(false); top();
     if (stage === 'photo') return setStage('q');
     if (step > 1) return setStep(step - 1);
-    if (i > 0) { setI(i - 1); setStep(5); } else setStage('pick');
-  };
-  const nextChem = async () => {
-    top();
-    if (i < picked.length - 1) { setI(i + 1); setStep(1); setStage('q'); return; }
-    // all done: save one record per chemical
-    const now = Date.now(), date = today();
-    const recs = answers.map((x, n) => ({ ...x, problems: x.problems || [], result: verdict(x), id: uid('r') + n, created: now + n, date, techId: tech.id, techName: tech.name }));
-    try {
-      for (const r of recs) await db.putReview(r);
-      await db.set(key, null);
-      setSaved(recs); setStage('end');
-    } catch { toast('Could not save – phone storage is full or blocked'); }
+    setStage('pick');
   };
 
   async function photo(e) {
@@ -91,28 +88,27 @@ export default function Review() {
     <div className="pill">
       <button className="pback" onClick={back} aria-label="Back"><Icon n="back" size={20} /></button>
       <ProductPic c={chem} w={20} />
-      <div><small>Chemical {i + 1} of {picked.length}</small><b>{chem?.name}</b></div>
+      <div><small>Chemical review</small><b>{chem?.name}</b></div>
     </div>
   );
 
-  // ---------- choose chemicals ----------
+  // ---------- choose one chemical ----------
   if (stage === 'pick') return (
     <Shell>
-      <Q en="Which chemicals do you want to review?" ar="اختر المبيدات للتقييم" />
+      <Q en="Which chemical do you want to review?" ar="اختر المبيد للتقييم" />
       <div className="g3">
         {chemicals.map(c => {
-          const on = picked.includes(c.id);
+          const done = doneToday(c.id);
           return (
-            <Opt key={c.id} on={on} onClick={() => setPicked(on ? picked.filter(x => x !== c.id) : [...picked, c.id])}>
-              {on && <span className="tick">✓</span>}
-              <ProductPic c={c} w={34} />{c.name}
+            <Opt key={c.id} cls={done ? 'was' : ''} disabled={done} onClick={() => start(c)}>
+              {done && <span className="tick">✓</span>}
+              <ProductPic c={c} w={34} />{c.name}{done && <em>Done · تم</em>}
             </Opt>
           );
         })}
       </div>
       {!chemicals.length && <div className="empty"><b>No chemicals yet</b>The admin adds products.</div>}
-      <div className="bar"><button className="btn g" disabled={!picked.length} onClick={start}>
-        {picked.length ? `Start review · ${picked.length} ${picked.length === 1 ? 'chemical' : 'chemicals'}` : 'Tap the chemicals first'}</button></div>
+      <p className="note" style={{ textAlign: 'center', marginTop: 14 }}>Tap one chemical. When it is finished, come back and tap the next one.</p>
     </Shell>
   );
 
@@ -129,40 +125,29 @@ export default function Review() {
         <label className="opt row"><Icon n="share" />Choose from phone <em>من الهاتف</em><input type="file" accept="image/*" hidden onChange={photo} /></label>
         <p className="note" style={{ textAlign: 'center' }}>The Next button opens after the photo is added.</p>
       </>}
-      <div className="bar"><button className="btn g" disabled={!a.photo} onClick={() => { setStage('done'); top(); }}>Next</button></div>
+      <div className="bar"><button className="btn g" disabled={!a.photo} onClick={save}>Next</button></div>
     </Shell>
   );
 
-  // ---------- one chemical finished ----------
-  if (stage === 'done') return (
-    <Shell>
-      <div className="donebox"><Dot c="g">✓</Dot><b>{chem?.name} is done</b><em>تم</em></div>
-      <div className="plist">
-        {picked.map((id, n) => {
-          const c = chemicals.find(x => x.id === id);
-          return <div key={id} className={n === i + 1 ? 'cur' : ''}>{n <= i ? <Dot c="g">✓</Dot> : <span className="c num">{n + 1}</span>}{c?.name}</div>;
-        })}
-      </div>
-      <div className="bar"><button className="btn g" onClick={nextChem}>
-        {i < picked.length - 1 ? `Next chemical · ${chemicals.find(c => c.id === picked[i + 1])?.name}` : 'Finish'}</button></div>
-    </Shell>
-  );
-
-  // ---------- my feedback ----------
-  if (stage === 'end') return (
-    <Shell>
-      <Q en="My feedback" ar="تقييمي" />
-      {saved.map(r => (
-        <div key={r.id} className="fb"><Dot c={RESULTS[r.result].c}>{RESULTS[r.result].icon}</Dot>
-          <div><b>{r.chemical}</b>{RESULTS[r.result].label} · {r.insect}{amountText(r) && ' · ' + amountText(r)}{r.photo && ' · photo added'}</div></div>
-      ))}
-      <p className="note">Saved on this phone.</p>
-      <div className="bar">
-        <button className="btn o" onClick={() => router.replace('/')}>Done</button>
-        <button className="btn g" onClick={async () => { const s = await shareReviews(saved, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Send to office</button>
-      </div>
-    </Shell>
-  );
+  // ---------- finished: my feedback ----------
+  if (stage === 'end') {
+    const left = chemicals.filter(c => !doneToday(c.id)).length;
+    return (
+      <Shell>
+        <div className="donebox" style={{ paddingTop: 10 }}><Dot c="g">✓</Dot><b>{chem?.name} is done</b><em>تم</em></div>
+        <Q en="My feedback today" ar="تقييمي اليوم" />
+        {mine.map(r => (
+          <div key={r.id} className="fb"><Dot c={RESULTS[r.result].c}>{RESULTS[r.result].icon}</Dot>
+            <div><b>{r.chemical}</b>{RESULTS[r.result].label} · {r.insect}{amountText(r) && ' · ' + amountText(r)}{r.photo && ' · photo added'}</div></div>
+        ))}
+        {left > 0 && <button className="btn g full" style={{ marginTop: 6 }} onClick={() => { setA(null); setStage('pick'); top(); }}><Icon n="plus" size={20} />Review another chemical</button>}
+        <div className="bar">
+          <button className="btn o" onClick={() => router.replace('/')}>Done</button>
+          <button className="btn" onClick={async () => { const s = await shareReviews(mine, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Send to office</button>
+        </div>
+      </Shell>
+    );
+  }
 
   // ---------- the five questions ----------
   if (!a || !chem) return <Shell />;
@@ -174,8 +159,9 @@ export default function Review() {
       <div className="steps">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
 
       {step === 1 && <>
-        <Q en="Which insect?" ar="أي حشرة؟" />
-        <div className="g2">{pests.map(p => <Opt key={p} on={a.insect === p} onClick={() => set('insect', p)}><BugIcon n={p} />{p}<em>{PEST_AR[p]}</em></Opt>)}</div>
+        <Q en="Which insects?" ar="أي حشرات؟" />
+        <p className="mut" style={{ margin: '-8px 0 12px' }}>You can tap more than one</p>
+        <div className="g3 bugs">{pests.map(p => <Opt key={p} on={a.insects.includes(p)} onClick={() => tapInsect(p)}>{a.insects.includes(p) && <span className="tick">✓</span>}<BugIcon n={p} />{p}<em>{PEST_AR[p]}</em></Opt>)}</div>
       </>}
 
       {step === 2 && <>
