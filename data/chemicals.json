@@ -1,0 +1,86 @@
+[
+  {
+    "id": "midos-energy-forte",
+    "name": "Midos Energy Forte",
+    "actives": "Imidacloprid 24% · Deltamethrin 3.2% · Tetramethrin 0.1%",
+    "type": "SC",
+    "size": "250 ml",
+    "use": "Double-acting, systemic and contact insecticide. Public health pesticide.",
+    "pests": ["Cockroaches", "Bed bugs", "Ants", "Flies", "Mosquitoes"],
+    "dose": "",
+    "reg": "",
+    "image": "/products/midos-energy-forte.webp"
+  },
+  {
+    "id": "mayaimida-200-sc",
+    "name": "Mayaimida 200 SC",
+    "actives": "Imidacloprid 20% w/v",
+    "type": "SC",
+    "size": "",
+    "use": "Public health insecticide, suspension concentrate. For control of termites; label also shows cockroaches.",
+    "pests": ["Termites", "Cockroaches"],
+    "dose": "",
+    "reg": "AUD-AD-140-312255",
+    "image": "/products/mayaimida-200-sc.webp"
+  },
+  {
+    "id": "roach-bait",
+    "name": "Roach Bait",
+    "actives": "Corn cob grits 91.98% · Sucrose 6% · Soy bean oil 2% · Sorbic acid 0.02%",
+    "type": "Bait",
+    "size": "225 g",
+    "use": "Biodegradable food-based granular bait for cockroach monitoring and baiting.",
+    "pests": ["Cockroaches"],
+    "dose": "",
+    "reg": "DXB-AWD-404-2548611",
+    "image": "/products/roach-bait.webp"
+  },
+  {
+    "id": "sharda-lambda",
+    "name": "Sharda Lambda Cyhalothrin 10% CS",
+    "actives": "Lambda-cyhalothrin 10%",
+    "type": "CS",
+    "size": "500 ml",
+    "use": "Public health insecticide, capsule suspension. Restricted use: certified applicators only.",
+    "pests": ["Bed bugs", "Cockroaches", "Ants"],
+    "dose": "",
+    "reg": "DXB-AD-140-2299314",
+    "image": "/products/sharda-lambda.webp"
+  },
+  {
+    "id": "sindoxa-cockroach-gel",
+    "name": "Sindoxa Cockroach Gel",
+    "actives": "Indoxacarb 0.6% w/w",
+    "type": "Gel",
+    "size": "",
+    "use": "Ready-to-use cockroach gel. Restricted use: trained applicators only.",
+    "pests": ["Cockroaches"],
+    "dose": "",
+    "reg": "AJM-AD-140-1635560",
+    "image": "/products/sindoxa-cockroach-gel.webp"
+  },
+  {
+    "id": "sindoxa-ants-gel",
+    "name": "Sindoxa Ants Gel",
+    "actives": "",
+    "type": "Gel",
+    "size": "",
+    "use": "Ready-to-use ant gel.",
+    "pests": ["Ants"],
+    "dose": "",
+    "reg": "",
+    "image": "/products/sindoxa-ants-gel.webp"
+  },
+  {
+    "id": "glue-trap",
+    "name": "Glue Trap",
+    "actives": "No chemical – glue board",
+    "type": "Trap",
+    "size": "2 traps",
+    "use": "Place glue side up on floors against baseboards, walls or under sinks. Check at least twice a day.",
+    "pests": ["Rodents", "Lizards", "Snakes"],
+    "dose": "",
+    "reg": "",
+    "image": "/products/glue-trap.webp"
+  }
+]
