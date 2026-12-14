@@ -4,7 +4,7 @@
 const SECRET = '';
 
 const HEAD = ['Received', 'Date', 'Technician', 'Chemical', 'Result', 'Insects', 'Amount', 'Unit',
-  'Right after', 'Insects now', 'Problems', 'Photo', 'Review ID'];
+  'Right after', 'Infestation now', 'Problems', 'Photo', 'Review ID'];
 
 function feedbackSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

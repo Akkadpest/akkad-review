@@ -12,6 +12,12 @@ import { amountText, photoReason, shareReviews, today, uid, verdict } from '@/li
 
 const blank = c => ({ chemicalId: c.id, chemical: c.name, unit: unitFor(c), insects: [], amount: '', after: '', now: '', problems: null, photo: '' });
 
+// Question 5: one choice in each pair
+const PAIRS = [
+  ['smell', 'Strong smell', 'رائحة قوية', 'Less smell', 'رائحة خفيفة'],
+  ['stain', 'Stain', 'بقع', 'No stain', 'لا بقع'],
+  ['irritation', 'Skin / eye irritation', 'تهيج الجلد أو العين', 'No irritation', 'لا تهيج'],
+];
 const Q = ({ en, ar }) => <><p className="q">{en}</p><p className="qa">{ar}</p></>;
 const Opt = ({ on, onClick, children, cls = '', disabled }) => <button type="button" className={`opt ${cls}${on ? ' on' : ''}`} aria-pressed={!!on} disabled={disabled} onClick={onClick}>{children}</button>;
 const Dot = ({ c, children }) => <span className={`c ${c}-bg`}>{children}</span>;
@@ -42,6 +48,12 @@ export default function Review() {
 
   const chem = chemicals.find(c => c.id === a?.chemicalId);
   const set = (k, v) => setA(x => ({ ...x, [k]: v }));
+  // problems stays empty (not answered) until one side of every pair is picked
+  const setPair = (k, bad) => setA(x => {
+    const pp = { ...(x.pp || {}), [k]: bad };
+    const done = PAIRS.every(([n]) => typeof pp[n] === 'boolean');
+    return { ...x, pp, problems: done ? PAIRS.map(([n]) => n).filter(n => pp[n]) : null };
+  });
   const top = () => scrollTo({ top: 0 });
 
   const start = c => { setA(blank(c)); setStep(1); setOther(false); setStage('q'); top(); };
@@ -177,19 +189,18 @@ export default function Review() {
       </>}
 
       {step === 4 && <>
-        <Q en="How many insects now?" ar="كم عدد الحشرات الآن؟" />
+        <Q en="Infestation now" ar="الإصابة الآن" />
         <div className="g2">{Object.entries(NOW).map(([k, o]) => <Opt key={k} on={a.now === k} onClick={() => set('now', k)}><Dot c={o.c}>{o.icon}</Dot>{o.label}<em>{o.ar}</em></Opt>)}</div>
       </>}
 
       {step === 5 && <>
-        <Q en="Any problem with the chemical?" ar="هل توجد مشكلة من المبيد؟" />
-        <div className="g2">
-          <Opt on={a.problems && !a.problems.length} onClick={() => set('problems', [])}><Dot c="g">✓</Dot>No problem<em>لا مشكلة</em></Opt>
-          {Object.entries(PROBLEMS).map(([k, o]) => {
-            const on = a.problems?.includes(k);
-            return <Opt key={k} on={on} onClick={() => set('problems', on ? a.problems.filter(x => x !== k) : [...(a.problems || []), k])}><BugIcon n={k} />{o.label}<em>{o.ar}</em></Opt>;
-          })}
-        </div>
+        <Q en="After using the chemical" ar="بعد استخدام المبيد" />
+        {PAIRS.map(([k, bad, badAr, good, goodAr]) => (
+          <div key={k} className="g2 pair">
+            <Opt on={a.pp?.[k] === true} onClick={() => setPair(k, true)}><Dot c="x">!</Dot>{bad}<em>{badAr}</em></Opt>
+            <Opt on={a.pp?.[k] === false} onClick={() => setPair(k, false)}><Dot c="g">✓</Dot>{good}<em>{goodAr}</em></Opt>
+          </div>
+        ))}
       </>}
 
       <div className="bar"><button className="btn g" disabled={!answered} onClick={next}>Next</button></div>

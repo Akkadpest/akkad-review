@@ -20,8 +20,8 @@ A phone app (PWA) for Akkad Pest Control technicians to check on site
 1. Which insects? (more than one allowed; “Other” stands alone)
 2. How much did you use? (ml, g, spots or traps – the admin sets this per chemical)
 3. Right after, what did the insects do? (came out and died / still moving / nothing happened)
-4. How many insects now? (none / less / same / more)
-5. Any problem with the chemical? (no problem / strong smell / stain / skin or eye irritation)
+4. Infestation now (none / less / same / more)
+5. After using the chemical, one from each pair: strong smell or less smell / stain or no stain / skin-eye irritation or no irritation
 
 The app decides the result: **Working**, **Partly** or **Not working**.
 A photo is required after a bad answer (nothing happened, same or more insects, or any problem).
