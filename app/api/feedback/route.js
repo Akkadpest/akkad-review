@@ -16,7 +16,8 @@ export async function POST(req) {
   const reviews = (Array.isArray(body.reviews) ? body.reviews : []).slice(0, 5).filter(r => r && r.id && r.chemical).map(r => ({
     id: str(r.id, 40),
     date: str(r.date, 10),
-    time: /^\d\d:\d\d$/.test(r.time || '') ? r.time : '',
+    time: /^\d{1,2}:\d\d( [AP]M)?$/.test(r.time || '') ? r.time : '',
+    job: /^\d{1,12}$/.test(String(r.job || '')) ? String(r.job) : '',
     area: str(r.area, 60),
     technician: str(r.techName, 60),
     chemical: str(r.chemical),
@@ -62,7 +63,7 @@ export async function GET(req) {
     const out = await res.json();
     if (!out.ok || !Array.isArray(out.rows)) return Response.json({ ok: false, error: 'old_script' }, { status: 502 });
     const reviews = out.rows.filter(r => r.id).map(r => ({
-      id: r.id, date: r.date, time: r.time || '', area: r.area || '', created: r.received || 0, techName: r.technician, chemical: r.chemical,
+      id: r.id, date: r.date, time: r.time || '', area: r.area || '', job: r.job || '', created: r.received || 0, techName: r.technician, chemical: r.chemical,
       result: keyOf(RESULTS, r.result), insect: r.insects, insects: r.insects ? r.insects.split(', ') : [],
       amount: r.amount, unit: keyOf(UNITS, r.unit), after: keyOf(AFTER, r.after), now: keyOf(NOW, r.now),
       problems: r.problems.split(', ').map(l => keyOf(PROBLEMS, l)).filter(Boolean),

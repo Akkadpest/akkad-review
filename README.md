@@ -33,6 +33,9 @@ Needs one Vercel environment variable: `SHEETS_URL` (the same way the pestcontro
 ## Technician login
 One address for everyone: the technician writes their name and the technician password. It is `123` until you set `TECH_PASSWORD` in Vercel. Personal login links from Admin → Team still work.
 
+## Schedule
+Admin → Schedule: pick the date and paste the day page copied from the booking system. Only job number, time and area are kept (in the `Schedule` tab of the Google Sheet). Each technician sees their own jobs on the home screen and taps a job to review the chemical used; time, area and job number are filled in from the schedule.
+
 ## Admin PIN
 Set `ADMIN_PIN` (4 numbers) in Vercel for one admin PIN on every phone. Until it is set, each device has its own PIN (starts as 1234).
 

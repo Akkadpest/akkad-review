@@ -23,6 +23,7 @@ export default function Review() {
   const [stage, setStage] = useState('pick');     // pick → q → photo → end
   const [a, setA] = useState(null);               // answers for the chemical being reviewed
   const [step, setStep] = useState(0);            // 0 = area and time, then question 1..5
+  const [job, setJob] = useState(null);           // the scheduled job being reviewed (from Home)
   const [areas, setAreas] = useState([]);         // areas this technician typed before
   const [other, setOther] = useState(false);
   const [mine, setMine] = useState([]);           // my reviews saved today
@@ -30,6 +31,8 @@ export default function Review() {
 
   const loadToday = () => tech && db.reviewsFor(tech.id).then(l => setMine(l.filter(r => r.date === today()).sort((x, y) => x.created - y.created))).catch(() => {});
   useEffect(() => { loadToday(); }, [tech]); // eslint-disable-line
+
+  useEffect(() => { try { setJob(JSON.parse(sessionStorage.getItem('akkad-job') || 'null')); } catch {} }, []);
 
   // bring back an unfinished review
   useEffect(() => {
@@ -53,7 +56,7 @@ export default function Review() {
   });
   const top = () => scrollTo({ top: 0 });
 
-  const start = c => { setA({ ...blank(c), area: mine.length ? mine[mine.length - 1].area || '' : '' }); setStep(0); setOther(false); setStage('q'); top(); };
+  const start = c => { setA(job ? { ...blank(c), area: job.area, time: job.time, job: job.id } : { ...blank(c), area: mine.length ? mine[mine.length - 1].area || '' : '' }); setStep(job ? 1 : 0); setOther(false); setStage('q'); top(); };
   // several insects can be chosen; "Other" always stands alone
   const tapInsect = p => set('insects', p === 'Other' ? (a.insects.includes('Other') ? [] : ['Other'])
     : a.insects.includes(p) ? a.insects.filter(x => x !== p) : [...a.insects.filter(x => x !== 'Other'), p]);
@@ -61,11 +64,11 @@ export default function Review() {
   const answered = a && { 0: a.area?.trim() && a.time, 1: a.insects?.length, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
   const save = async () => {
     const now = Date.now();
-    const area = a.area.trim().slice(0, 60);
+    const area = (a.area || '').trim().slice(0, 60);
     const rec = { ...a, area, insect: a.insects.join(', '), problems: a.problems || [], result: verdict(a), id: uid('r'), created: now, date: today(), techId: tech.id, techName: tech.name };
     try {
       await db.putReview(rec); await db.set(key, null);
-      const list = [area, ...areas.filter(x => x.toLowerCase() !== area.toLowerCase())].slice(0, 6);
+      const list = a.job ? areas : [area, ...areas.filter(x => x.toLowerCase() !== area.toLowerCase())].slice(0, 6);
       setAreas(list); db.set('areas-' + tech.id, list).catch(() => {});
       await loadToday(); setStage('end'); top();
       syncPending().then(loadToday);
@@ -81,7 +84,7 @@ export default function Review() {
   const back = () => {
     setOther(false); top();
     if (stage === 'photo') return setStage('q');
-    if (step > 0) return setStep(step - 1);
+    if (step > (a?.job ? 1 : 0)) return setStep(step - 1);
     setStage('pick');
   };
 
@@ -108,6 +111,9 @@ export default function Review() {
   // ---------- choose one chemical ----------
   if (stage === 'pick') return (
     <Shell>
+      {job ? <div className="jobbar"><span className="grow"><b>{job.area || 'Job ' + job.id}</b><small>{job.time} · Job {job.id}</small></span>
+        <button className="btn sm o" onClick={() => { try { sessionStorage.removeItem('akkad-job'); } catch {} router.replace('/'); }}>Change</button></div>
+        : <p className="note" style={{ marginBottom: 10 }}>No job chosen. <button className="lnk" onClick={() => router.replace('/')}>Choose from my schedule</button></p>}
       <Q en="Which chemical do you want to review?" ar="اختر المبيد للتقييم" />
       <div className="g3">
         {chemicals.map(c => {
@@ -154,7 +160,7 @@ export default function Review() {
         ))}
         <button className="btn g full" style={{ marginTop: 6 }} onClick={() => { setA(null); setStage('pick'); top(); }}><Icon n="plus" size={20} />Review another chemical</button>
         <div className="bar">
-          <button className="btn o" onClick={() => router.replace('/')}>Done</button>
+          <button className="btn o" onClick={() => { try { sessionStorage.removeItem('akkad-job'); } catch {} router.replace('/'); }}>Done</button>
           <button className="btn" onClick={async () => { const s = await shareReviews(mine, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Share</button>
         </div>
       </Shell>
@@ -168,7 +174,7 @@ export default function Review() {
   return (
     <Shell>
       <Pill />
-      <div className="steps">{[0, 1, 2, 3, 4, 5].map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+      <div className="steps">{(a.job ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5]).map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
 
       {step === 0 && <>
         <Q en="Where and what time?" ar="أين ومتى؟" />

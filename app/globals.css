@@ -243,3 +243,16 @@ button.trow{width:100%;padding:10px 0;min-height:60px;background:none;border:0;c
 .fb .ph{display:block;background:var(--line);animation:ph 1.2s ease-in-out infinite alternate}
 @keyframes ph{to{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.fb .ph{animation:none}}
+.h2ar{font-family:var(--f-ar),sans-serif;font-weight:500;font-size:15px;color:var(--soft);margin-inline-start:6px}
+.chips .count{margin-inline-start:auto;align-self:center;font-size:13px;font-weight:700;color:var(--soft)}
+.jobs{display:grid;gap:9px}
+.job{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 14px;border:2px solid transparent;border-radius:18px;background:var(--tile);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.job .t{flex:none;width:62px;font-weight:800;font-size:19px;color:var(--strong);line-height:1.1}
+.job .t small{display:block;font-size:12px;font-weight:700;color:var(--soft)}
+.job b{display:block;font-size:16px;line-height:1.25}
+.job .grow small{color:var(--soft);font-size:13px}
+.job .st{flex:none;display:flex;align-items:center;gap:2px;font-weight:800;font-size:14px;color:var(--green)}
+.job.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--card))}
+.jobbar{display:flex;align-items:center;gap:10px;background:var(--tile);border-radius:16px;padding:10px 14px;margin-bottom:14px}
+.jobbar b{display:block}.jobbar small{color:var(--soft);font-size:13px}
+.schedin{min-height:150px;font-size:13px;font-family:ui-monospace,monospace}

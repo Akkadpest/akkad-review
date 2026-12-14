@@ -28,7 +28,7 @@ export default function Login() {
     setBusy(true); setErr('');
     try {
       const d = await (await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw.trim() }) })).json();
-      if (d.ok) return signIn({ id: who.id, name: who.name, role: who.role, lv: who.lv });
+      if (d.ok) return signIn({ id: who.id, name: who.name, role: who.role, lv: who.lv, k: pw.trim() });
       setErr('Wrong password'); setPw('');
     } catch { setErr('No internet – try again'); }
     setBusy(false);

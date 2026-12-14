@@ -9,6 +9,7 @@ import { db, sortReviews } from '@/lib/db';
 import { PESTS, RESULTS, TYPES, UNITS, unitFor } from '@/lib/constants';
 import FeedbackCard from '@/components/FeedbackCard';
 import { removeItem, saveItem, setAdminPin } from '@/lib/settings';
+import { parseSchedule } from '@/lib/schedule';
 import { fmtDate, groupBy, initials, shareFile, shareText, stats, toCSV, today, uid } from '@/lib/util';
 import { linkMessage, makeLink } from '@/lib/link';
 
@@ -21,7 +22,7 @@ export default function Admin() {
   const [ok, setOk] = useState(false);
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
-  const [tab, setTab] = useState('chem');
+  const [tab, setTab] = useState('sch');
   const [edit, setEdit] = useState(null);   // {kind, item}
   const [menu, setMenu] = useState(null);   // technician whose options are open
   const [all, setAll] = useState([]);
@@ -185,9 +186,11 @@ export default function Admin() {
       <div className="ptitle"><button className="iconbtn" onClick={() => router.back()} aria-label="Back"><Icon n="back" /></button>
         <div className="grow"><h1>Admin</h1><p className="mut">Manage what technicians see</p></div></div>
       <div className="tabs">
-        {[['chem', 'Chemicals'], ['team', 'Team'], ['rep', 'Reports'], ['set', 'Settings']].map(([k, l]) =>
+        {[['sch', 'Schedule'], ['rep', 'Reports'], ['team', 'Team'], ['chem', 'Chemicals'], ['set', 'Settings']].map(([k, l]) =>
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
+
+      {tab === 'sch' && <Schedule team={team} toast={toast} />}
 
       {tab === 'chem' && <>
         {chemicals.map(c => (
@@ -330,4 +333,43 @@ function TechReviews({ rs }) {
     <h3>{fmtDate(d)} · {list.length}</h3>
     {list.map(r => <FeedbackCard key={r.id} r={r} big />)}
   </Fragment>)}</div>;
+}
+
+// Paste the day page from the booking system; only job number, time and area are kept and sent
+function Schedule({ team, toast }) {
+  const [date, setDate] = useState(today());
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const { rows, skipped } = parseSchedule(text, team);
+  const per = groupBy(rows, r => r.technician);
+  const save = async () => {
+    setBusy(true); setMsg('');
+    try {
+      const d = await (await fetch('/api/schedule', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-pin': sessionStorage.getItem('akkad-admin-pin') || '' }, body: JSON.stringify({ date, rows }) })).json();
+      if (d.ok) { toast(`Saved ${d.saved} jobs`); setMsg(`Saved ${d.saved} jobs for ${fmtDate(date)}. Technicians see them now.`); setText(''); }
+      else setMsg({ need_pin: 'Add ADMIN_PIN in Vercel first.', wrong_pin: 'Lock admin (Settings) and enter the PIN again.', not_configured: 'SHEETS_URL is not set in Vercel.',
+        old_script: 'Update the Google Sheet script first (paste the new Code.gs and deploy a new version).' }[d.error] || 'Could not save – try again.');
+    } catch { setMsg('No internet – try again.'); }
+    setBusy(false);
+  };
+  return <>
+    <h2>Schedule for the day</h2>
+    <label className="fl" htmlFor="sdate">Date</label>
+    <input id="sdate" type="date" value={date} onChange={e => setDate(e.target.value)} />
+    <label className="fl" htmlFor="stext">Paste the schedule page here</label>
+    <textarea id="stext" className="schedin" value={text} onChange={e => { setText(e.target.value); setMsg(''); }} placeholder="Open the day in the booking system, select all (Ctrl+A), copy (Ctrl+C), and paste here (Ctrl+V)." />
+    <p className="note">Only the job number, time and area are saved. Customer names, phones and addresses are not kept.</p>
+    {!!text.trim() && <>
+      <h2>Found {rows.length} jobs</h2>
+      <div className="menu">
+        {per.map(([n, l]) => <div key={n} className="row"><span className="av">{initials(n)}</span><span className="grow"><b>{n}</b><small>{l.map(r => r.time.replace(':00', '')).join(' · ')}</small></span><span className="r">{l.length}</span></div>)}
+        {!rows.length && <p className="note" style={{ padding: '12px 0' }}>No jobs found in this text. Copy the whole page and paste again.</p>}
+      </div>
+      {!!skipped.length && <p className="note">Not saved (name is not in Team): {skipped.map(([n, c]) => `${n} (${c})`).join(', ')}</p>}
+      <button className="btn g full" style={{ marginTop: 12 }} disabled={!rows.length || busy} onClick={save}>{busy ? 'Saving…' : `Save ${rows.length} jobs for ${fmtDate(date)}`}</button>
+    </>}
+    {msg && <p className="note" role="status"><b>{msg}</b></p>}
+    <p className="note">Saving again for the same date replaces that day. You can also edit the <b>Schedule</b> tab in the Google Sheet by hand.</p>
+  </>;
 }
