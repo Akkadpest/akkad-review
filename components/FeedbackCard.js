@@ -1,5 +1,5 @@
-import { AFTER, NOW, PROBLEMS, RESULTS } from '@/lib/constants';
-import { amountText, fmtDate, insectText } from '@/lib/util';
+import { AFTER, NOW, RESULTS } from '@/lib/constants';
+import { amountText, fmtDate, insectText, pairsText, whereText } from '@/lib/util';
 
 // One review with all its answers (used in admin reports)
 export default function FeedbackCard({ r }) {
@@ -9,9 +9,9 @@ export default function FeedbackCard({ r }) {
       <span className={`c ${res.c}-bg`}>{res.icon}</span>
       <div className="grow">
         <b>{r.chemical}</b>
-        {r.techName} · {fmtDate(r.date)}<br />
+        {[r.techName, fmtDate(r.date), whereText(r)].filter(Boolean).join(' · ')}<br />
         {[insectText(r), amountText(r), AFTER[r.after]?.label, NOW[r.now] && 'Now: ' + NOW[r.now].label].filter(Boolean).join(' · ')}<br />
-        {(r.problems || []).map(p => PROBLEMS[p]?.label).join(', ') || 'No problem'}
+        {pairsText(r)}
       </div>
       {r.photo && <a href={r.photo} target="_blank" rel="noopener"><img src={r.photo} alt="Photo from technician" /></a>}
       {!r.photo && r.photoUrl && <a className="btn sm o" href={r.photoUrl} target="_blank" rel="noopener">Photo</a>}

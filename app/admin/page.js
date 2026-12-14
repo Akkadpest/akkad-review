@@ -210,7 +210,7 @@ export default function Admin() {
           {!team.length && <p className="note" style={{ padding: '12px 0' }}>No technicians yet. Add your Akkad team below.</p>}
         </div>
         <button className="btn g full" style={{ marginTop: 12 }} onClick={() => setEdit({ kind: 'team', item: { ...emptyTech } })}>+ Add technician</button>
-        <p className="note">Tap a name to send or copy the personal login link. The technician opens it once on their phone and is signed in.</p>
+        <p className="note">Everyone uses the same address: <b>{typeof location !== 'undefined' ? location.origin : ''}</b>. The technician taps their name and types the technician password (123 unless you set TECH_PASSWORD in Vercel). You can also tap a name here to send a personal link that signs in without the password.</p>
         {menu && <div className="sheetbg" onClick={closeMenu}>
           <div className="sheet" role="dialog" aria-label={`Options for ${menu.name}`} onClick={e => e.stopPropagation()}>
             <div className="sheethead"><span className="av">{initials(menu.name)}</span><b className="grow">{menu.name}<small>{menu.role}{menu.active === false ? ' · not active' : ''}</small></b>

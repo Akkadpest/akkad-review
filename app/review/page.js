@@ -7,7 +7,7 @@ import { useApp } from '@/components/AppProvider';
 import Icon from '@/components/Icon';
 import { db } from '@/lib/db';
 import { AFTER, NOW, PROBLEMS, RESULTS } from '@/lib/constants';
-import { amountText, insectText, shareReviews } from '@/lib/util';
+import { amountText, insectText, pairText, shareReviews } from '@/lib/util';
 
 function Detail() {
   const { tech, toast } = useApp();
@@ -26,8 +26,9 @@ function Detail() {
   const res = RESULTS[r.result] || {};
   const info = [
     ['Date', r.date && new Date(r.date + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })],
+    ['Time', r.time], ['Area', r.area],
     ['Insect', insectText(r)], ['Amount used', amountText(r)], ['Right after', AFTER[r.after]?.label], ['Infestation now', NOW[r.now]?.label],
-    ['Problem', (r.problems || []).map(p => PROBLEMS[p]?.label).join(', ') || 'No problem'],
+    ['Smell', pairText(r, 'smell')], ['Stain', pairText(r, 'stain')], ['Irritation', pairText(r, 'irritation')],
   ].filter(([, v]) => v);
 
   const del = async () => {

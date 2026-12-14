@@ -7,17 +7,12 @@ import Icon, { ProductPic } from '@/components/Icon';
 import BugIcon from '@/components/BugIcon';
 import { db } from '@/lib/db';
 import { syncPending } from '@/lib/sync';
-import { AFTER, DEFAULT_PESTS, NOW, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
+import { AFTER, DEFAULT_PESTS, NOW, PAIRS, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
 import { amountText, photoReason, shareReviews, today, uid, verdict } from '@/lib/util';
 
-const blank = c => ({ chemicalId: c.id, chemical: c.name, unit: unitFor(c), insects: [], amount: '', after: '', now: '', problems: null, photo: '' });
+const clock = () => new Date().toTimeString().slice(0, 5);
+const blank = c => ({ area: '', time: clock(), chemicalId: c.id, chemical: c.name, unit: unitFor(c), insects: [], amount: '', after: '', now: '', problems: null, photo: '' });
 
-// Question 5: one choice in each pair
-const PAIRS = [
-  ['smell', 'Strong smell', 'رائحة قوية', 'Less smell', 'رائحة خفيفة'],
-  ['stain', 'Stain', 'بقع', 'No stain', 'لا بقع'],
-  ['irritation', 'Skin / eye irritation', 'تهيج الجلد أو العين', 'No irritation', 'لا تهيج'],
-];
 const Q = ({ en, ar }) => <><p className="q">{en}</p><p className="qa">{ar}</p></>;
 const Opt = ({ on, onClick, children, cls = '', disabled }) => <button type="button" className={`opt ${cls}${on ? ' on' : ''}`} aria-pressed={!!on} disabled={disabled} onClick={onClick}>{children}</button>;
 const Dot = ({ c, children }) => <span className={`c ${c}-bg`}>{children}</span>;
@@ -27,7 +22,8 @@ export default function Review() {
   const router = useRouter();
   const [stage, setStage] = useState('pick');     // pick → q → photo → end
   const [a, setA] = useState(null);               // answers for the chemical being reviewed
-  const [step, setStep] = useState(1);            // question 1..5
+  const [step, setStep] = useState(0);            // 0 = area and time, then question 1..5
+  const [areas, setAreas] = useState([]);         // areas this technician typed before
   const [other, setOther] = useState(false);
   const [mine, setMine] = useState([]);           // my reviews saved today
   const key = tech ? 'review-draft-' + tech.id : null;
@@ -46,6 +42,7 @@ export default function Review() {
     return () => clearTimeout(t);
   }, [key, a, step, stage]);
 
+  useEffect(() => { if (tech) db.get('areas-' + tech.id).then(l => setAreas(l || [])).catch(() => {}); }, [tech]); // eslint-disable-line
   const chem = chemicals.find(c => c.id === a?.chemicalId);
   const set = (k, v) => setA(x => ({ ...x, [k]: v }));
   // problems stays empty (not answered) until one side of every pair is picked
@@ -56,23 +53,26 @@ export default function Review() {
   });
   const top = () => scrollTo({ top: 0 });
 
-  const start = c => { setA(blank(c)); setStep(1); setOther(false); setStage('q'); top(); };
+  const start = c => { setA({ ...blank(c), area: mine.length ? mine[mine.length - 1].area || '' : '' }); setStep(0); setOther(false); setStage('q'); top(); };
   // several insects can be chosen; "Other" always stands alone
   const tapInsect = p => set('insects', p === 'Other' ? (a.insects.includes('Other') ? [] : ['Other'])
     : a.insects.includes(p) ? a.insects.filter(x => x !== p) : [...a.insects.filter(x => x !== 'Other'), p]);
 
-  const answered = a && { 1: a.insects?.length, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
+  const answered = a && { 0: a.area?.trim() && a.time, 1: a.insects?.length, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
   const save = async () => {
     const now = Date.now();
-    const rec = { ...a, insect: a.insects.join(', '), problems: a.problems || [], result: verdict(a), id: uid('r'), created: now, date: today(), techId: tech.id, techName: tech.name };
+    const area = a.area.trim().slice(0, 60);
+    const rec = { ...a, area, insect: a.insects.join(', '), problems: a.problems || [], result: verdict(a), id: uid('r'), created: now, date: today(), techId: tech.id, techName: tech.name };
     try {
       await db.putReview(rec); await db.set(key, null);
+      const list = [area, ...areas.filter(x => x.toLowerCase() !== area.toLowerCase())].slice(0, 6);
+      setAreas(list); db.set('areas-' + tech.id, list).catch(() => {});
       await loadToday(); setStage('end'); top();
       syncPending().then(loadToday);
     } catch { toast('Could not save – phone storage is full or blocked'); }
   };
   const next = () => {
-    if (!answered) return toast('Tap an answer first');
+    if (!answered) return toast(step === 0 ? 'Type the area first' : 'Tap an answer first');
     setOther(false); top();
     if (step < 5) return setStep(step + 1);
     if (photoReason(a) && !a.photo) return setStage('photo');
@@ -81,7 +81,7 @@ export default function Review() {
   const back = () => {
     setOther(false); top();
     if (stage === 'photo') return setStage('q');
-    if (step > 1) return setStep(step - 1);
+    if (step > 0) return setStep(step - 1);
     setStage('pick');
   };
 
@@ -168,7 +168,16 @@ export default function Review() {
   return (
     <Shell>
       <Pill />
-      <div className="steps">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+      <div className="steps">{[0, 1, 2, 3, 4, 5].map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+
+      {step === 0 && <>
+        <Q en="Where and what time?" ar="أين ومتى؟" />
+        <label className="fl" htmlFor="area">Area <em>المنطقة</em></label>
+        <input id="area" value={a.area} maxLength={60} autoComplete="off" onChange={e => set('area', e.target.value)} placeholder="Example: Al Barsha 1" />
+        {!!areas.length && <div className="chips">{areas.map(x => <button key={x} type="button" className={'chip' + (a.area === x ? ' on' : '')} onClick={() => set('area', x)}>{x}</button>)}</div>}
+        <label className="fl" htmlFor="time" style={{ marginTop: 16 }}>Time of service <em>وقت الخدمة</em></label>
+        <input id="time" type="time" value={a.time} onChange={e => set('time', e.target.value)} />
+      </>}
 
       {step === 1 && <>
         <Q en="Which insects?" ar="أي حشرات؟" />

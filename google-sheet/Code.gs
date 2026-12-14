@@ -4,11 +4,16 @@
 const SECRET = '';
 
 const HEAD = ['Received', 'Date', 'Technician', 'Chemical', 'Result', 'Insects', 'Amount', 'Unit',
-  'Right after', 'Infestation now', 'Problems', 'Photo', 'Review ID'];
+  'Right after', 'Infestation now', 'Problems', 'Photo', 'Review ID', 'Time', 'Area', 'Smell', 'Stain', 'Irritation'];
+const ID_COL = 13; // Review ID stays in column M; newer columns are added after it
 
 function feedbackSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName('Feedback') || ss.insertSheet('Feedback', 0);
+  // older sheets get the new column titles added
+  if (sh.getLastRow() > 0 && sh.getRange(1, HEAD.length).getValue() !== HEAD[HEAD.length - 1]) {
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#1d2759').setFontColor('#ffffff');
+  }
   if (sh.getLastRow() === 0) {
     sh.appendRow(HEAD);
     sh.setFrozenRows(1);
@@ -50,7 +55,8 @@ function listRows_() {
     const d = v[1] instanceof Date ? Utilities.formatDate(v[1], tz, 'yyyy-MM-dd') : String(v[1]);
     return { received: v[0] instanceof Date ? v[0].getTime() : 0, date: d, technician: String(v[2]), chemical: String(v[3]),
       result: String(v[4]), insects: String(v[5]), amount: String(v[6]), unit: String(v[7]), after: String(v[8]),
-      now: String(v[9]), problems: String(v[10]), photo: String(v[11]), id: String(v[12]) };
+      now: String(v[9]), problems: String(v[10]), photo: String(v[11]), id: String(v[12]),
+      time: v[13] instanceof Date ? Utilities.formatDate(v[13], tz, 'HH:mm') : String(v[13]), area: String(v[14]) };
   });
 }
 
@@ -65,7 +71,7 @@ function doPost(e) {
     lock.waitLock(20000);
     const sh = feedbackSheet_();
     const last = sh.getLastRow();
-    const have = last > 1 ? sh.getRange(2, HEAD.length, last - 1, 1).getValues().map(r => String(r[0])) : [];
+    const have = last > 1 ? sh.getRange(2, ID_COL, last - 1, 1).getValues().map(r => String(r[0])) : [];
     const saved = [];
     (data.reviews || []).forEach(r => {
       if (!r.id) return;
@@ -77,7 +83,7 @@ function doPost(e) {
           photo = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', name)).getUrl();
         }
         sh.appendRow([new Date(), r.date, r.technician, r.chemical, r.result, r.insects, r.amount, r.unit,
-          r.after, r.now, r.problems, photo, r.id]);
+          r.after, r.now, r.problems, photo, r.id, r.time || '', r.area || '', r.smell || '', r.stain || '', r.irritation || '']);
       }
       saved.push(r.id);
     });

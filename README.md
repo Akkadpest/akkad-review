@@ -30,6 +30,9 @@ A photo is required after a bad answer (nothing happened, same or more insects, 
 Every saved review is sent to a Google Sheet automatically. Setup steps: [`google-sheet/README.md`](google-sheet/README.md).
 Needs one Vercel environment variable: `SHEETS_URL` (the same way the pestcontrol.ae website saves to its sheet). `SHEET_SECRET` is optional.
 
+## Technician login
+One address for everyone: the technician taps their name and types the technician password. It is `123` until you set `TECH_PASSWORD` in Vercel. Personal login links from Admin → Team still work.
+
 ## Admin PIN
 Set `ADMIN_PIN` (4 numbers) in Vercel for one admin PIN on every phone. Until it is set, each device has its own PIN (starts as 1234).
 

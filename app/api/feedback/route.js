@@ -3,6 +3,7 @@
 // stay on the server: set SHEETS_URL in Vercel (same name as the pestcontrol.ae
 // website uses). SHEET_SECRET is an optional extra password.
 import { AFTER, NOW, PROBLEMS, RESULTS, UNITS } from '@/lib/constants';
+import { pairText } from '@/lib/util';
 
 const str = (v, n = 120) => String(v ?? '').slice(0, n);
 
@@ -15,6 +16,8 @@ export async function POST(req) {
   const reviews = (Array.isArray(body.reviews) ? body.reviews : []).slice(0, 5).filter(r => r && r.id && r.chemical).map(r => ({
     id: str(r.id, 40),
     date: str(r.date, 10),
+    time: /^\d\d:\d\d$/.test(r.time || '') ? r.time : '',
+    area: str(r.area, 60),
     technician: str(r.techName, 60),
     chemical: str(r.chemical),
     result: RESULTS[r.result]?.label || '',
@@ -24,6 +27,7 @@ export async function POST(req) {
     after: AFTER[r.after]?.label || '',
     now: NOW[r.now]?.label || '',
     problems: (r.problems || []).map(p => PROBLEMS[p]?.label).filter(Boolean).join(', ') || 'No problem',
+    smell: pairText(r, 'smell'), stain: pairText(r, 'stain'), irritation: pairText(r, 'irritation'),
     photo: typeof r.photo === 'string' && r.photo.startsWith('data:image/') && r.photo.length < 2_000_000 ? r.photo : '',
   }));
   if (!reviews.length) return Response.json({ ok: false, error: 'empty' }, { status: 400 });
@@ -58,7 +62,7 @@ export async function GET(req) {
     const out = await res.json();
     if (!out.ok || !Array.isArray(out.rows)) return Response.json({ ok: false, error: 'old_script' }, { status: 502 });
     const reviews = out.rows.filter(r => r.id).map(r => ({
-      id: r.id, date: r.date, created: r.received || 0, techName: r.technician, chemical: r.chemical,
+      id: r.id, date: r.date, time: r.time || '', area: r.area || '', created: r.received || 0, techName: r.technician, chemical: r.chemical,
       result: keyOf(RESULTS, r.result), insect: r.insects, insects: r.insects ? r.insects.split(', ') : [],
       amount: r.amount, unit: keyOf(UNITS, r.unit), after: keyOf(AFTER, r.after), now: keyOf(NOW, r.now),
       problems: r.problems.split(', ').map(l => keyOf(PROBLEMS, l)).filter(Boolean),
