@@ -221,4 +221,4 @@ button.trow{width:100%;padding:10px 0;min-height:60px;background:none;border:0;c
 .sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));display:grid;gap:8px}
 .sheethead{display:flex;align-items:center;gap:12px;padding:4px 2px 8px}
 .sheethead small{display:block;font-weight:400;color:var(--soft)}
-.opt{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border:0;border-radius:14px;background:var(--tile);color:inherit;font:inherit;font-weight:600;text-align:start;cursor:pointer}
+.sopt{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border:0;border-radius:14px;background:var(--tile);color:inherit;font:inherit;font-weight:600;text-align:start;cursor:pointer}

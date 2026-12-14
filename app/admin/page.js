@@ -188,12 +188,12 @@ export default function Admin() {
             <div className="sheethead"><span className="av">{initials(menu.name)}</span><b className="grow">{menu.name}<small>{menu.role}{menu.active === false ? ' · not active' : ''}</small></b>
               <button className="iconbtn" onClick={closeMenu} aria-label="Close">✕</button></div>
             {menu.active !== false && <>
-              <button className="opt" onClick={() => waLink(menu)}><Icon n="share" />Send link by WhatsApp</button>
-              <button className="opt" onClick={() => copyLink(menu)}><Icon n="copy" />Copy link</button>
-              <button className="opt" onClick={() => window.open(makeLink(menu), '_blank')}><Icon n="plus" />Open as {menu.name} (test a review)</button>
-              <button className="opt" onClick={newLink}><Icon n="refresh" />{sureNew ? 'Tap again to make a new link' : 'Make a new link'}</button>
+              <button className="sopt" onClick={() => waLink(menu)}><Icon n="share" />Send link by WhatsApp</button>
+              <button className="sopt" onClick={() => copyLink(menu)}><Icon n="copy" />Copy link</button>
+              <button className="sopt" onClick={() => window.open(makeLink(menu), '_blank')}><Icon n="plus" />Open as {menu.name} (test a review)</button>
+              <button className="sopt" onClick={newLink}><Icon n="refresh" />{sureNew ? 'Tap again to make a new link' : 'Make a new link'}</button>
             </>}
-            <button className="opt" onClick={() => { setEdit({ kind: 'team', item: menu }); setMenu(null); }}><Icon n="edit" />Edit name / active</button>
+            <button className="sopt" onClick={() => { setEdit({ kind: 'team', item: menu }); setMenu(null); }}><Icon n="edit" />Edit name / active</button>
           </div>
         </div>}
       </>}
