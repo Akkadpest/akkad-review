@@ -1,6 +1,6 @@
 // Akkad Field Review – offline support.
 // On install it saves every page and the files they need, so the app opens with no internet.
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE = 'akkad-' + VERSION;
 const PAGES = ['/', '/login', '/check', '/reviews', '/review', '/chemicals', '/team', '/me', '/admin', '/join'];
 const FILES = ['/products/midos-energy-forte.webp', '/products/mayaimida-200-sc.webp', '/products/roach-bait.webp', '/products/sharda-lambda.webp', '/products/sindoxa-cockroach-gel.webp', '/products/sindoxa-ants-gel.webp', '/products/glue-trap.webp', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
