@@ -60,6 +60,17 @@ function listRows_() {
   });
 }
 
+// The admin page shows a review photo (only files inside the photo folder)
+function photo_(id) {
+  const file = DriveApp.getFileById(String(id));
+  const folderId = photoFolder_().getId();
+  const parents = file.getParents();
+  let inside = false;
+  while (parents.hasNext()) if (parents.next().getId() === folderId) inside = true;
+  if (!inside) return { ok: false, error: 'not_a_review_photo' };
+  return { ok: true, data: Utilities.base64Encode(file.getBlob().getBytes()) };
+}
+
 // The app sends reviews here
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -68,6 +79,7 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
     if (SECRET && data.secret !== SECRET) return out({ ok: false, error: 'wrong_password' });
     if (data.action === 'list') return out({ ok: true, rows: listRows_() });
+    if (data.action === 'photo') return out(photo_(data.id));
     lock.waitLock(20000);
     const sh = feedbackSheet_();
     const last = sh.getLastRow();
