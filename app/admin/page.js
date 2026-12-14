@@ -280,6 +280,8 @@ function AdminSettings({ shared, toast, refresh, copyJSON, chemicals, team, lock
     </div>
     <p className="note">This PIN is only for this device. For one PIN on every phone, add <b>ADMIN_PIN</b> (4 numbers) in Vercel.</p></>}
 
+    <Check />
+
     <h2>Send to every phone</h2>
     <p className="note">Changes here are saved on this device. To give every technician the same chemicals and team, copy the list and paste it into the file on GitHub. Vercel updates the app for everyone.</p>
     <div className="btns" style={{ marginTop: 10 }}>
@@ -290,5 +292,34 @@ function AdminSettings({ shared, toast, refresh, copyJSON, chemicals, team, lock
 
     <h2>Session</h2>
     <button className="btn r full" onClick={lock}><Icon n="lock" size={18} />Lock admin</button>
+  </>;
+}
+
+// Shows what the server can see, so setup mistakes are easy to find
+const CHECK = {
+  sheetsUrl: { title: 'Google Sheet address (SHEETS_URL)', ok: 'Found', missing: 'Not found. In Vercel the key must be exactly SHEETS_URL, saved for Production, then Redeploy.',
+    wrong: 'Found, but it is not a Google /exec address. Copy the Web app URL from Apps Script → Deploy → Manage deployments.' },
+  adminPin: { title: 'Admin PIN (ADMIN_PIN)', ok: 'Found', missing: 'Not found. In Vercel the key must be exactly ADMIN_PIN, saved for Production, then Redeploy.',
+    not4: 'Found, but it must be exactly 4 numbers (no letters, no spaces).' },
+  sheet: { title: 'Talking to the Google Sheet', ok: 'Working', skip: 'Waiting for the address above.',
+    old: 'Connected, but the script is old. Paste the new Code.gs, then Deploy → Manage deployments → Edit → New version → Deploy.',
+    login: 'Google asks for a login. In Apps Script: Deploy → Manage deployments → Edit → Who has access: Anyone → Deploy.',
+    notjson: 'The address did not answer correctly. Check it ends with /exec and deploy a new version.',
+    password: 'The password in Code.gs and SHEET_SECRET in Vercel are different.',
+    error: 'The sheet script gave an error. Run “setup” once in Apps Script and allow the permissions.',
+    unreachable: 'Could not reach Google. Try again.' },
+};
+function Check() {
+  const [st, setSt] = useState(null);
+  const run = async () => { setSt('wait'); try { setSt(await (await fetch('/api/status', { cache: 'no-store' })).json()); } catch { setSt('off'); } };
+  useEffect(() => { run(); }, []);
+  return <>
+    <h2>Connection check</h2>
+    {st === 'wait' || !st ? <p className="note">Checking…</p> : st === 'off' ? <p className="note">No internet.</p> :
+      <div className="menu">{Object.entries(CHECK).map(([k, c]) => (
+        <div key={k} className="row"><span className={'dot ' + (st[k] === 'ok' ? 'g' : st[k] === 'skip' ? 'a' : 'x')} />
+          <span className="grow"><b>{c.title}</b><small>{c[st[k]] || st[k]}{k === 'sheet' && st[k] === 'ok' ? ` – ${st.rows} rows in the sheet` : ''}</small></span></div>))}
+      </div>}
+    <button className="btn o sm" style={{ marginTop: 8 }} onClick={run}>Check again</button>
   </>;
 }
