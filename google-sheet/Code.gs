@@ -1,0 +1,77 @@
+// Akkad Field Review → Google Sheet
+// 1. Change the password below (any words you like). Put the SAME password in Vercel as SHEET_SECRET.
+const SECRET = 'CHANGE-THIS-PASSWORD';
+
+const HEAD = ['Received', 'Date', 'Technician', 'Chemical', 'Result', 'Insects', 'Amount', 'Unit',
+  'Right after', 'Insects now', 'Problems', 'Photo', 'Review ID'];
+
+function feedbackSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Feedback') || ss.insertSheet('Feedback', 0);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEAD);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#1d2759').setFontColor('#ffffff');
+    sh.setColumnWidths(1, HEAD.length, 130);
+    // colour the Result column
+    const range = sh.getRange('E2:E');
+    const rule = (text, bg) => SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(text).setBackground(bg).setRanges([range]).build();
+    sh.setConditionalFormatRules([rule('Working', '#c8efd4'), rule('Partly', '#fde9b8'), rule('Not working', '#f8c9c5')]);
+  }
+  return sh;
+}
+
+// 2. Run this once (Run ▶ with "setup" selected). It makes the Feedback and Summary tabs.
+function setup() {
+  feedbackSheet_();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('Summary')) {
+    const s = ss.insertSheet('Summary');
+    s.getRange('A1').setFormula('=QUERY(Feedback!A:M,"select D, count(M) where D is not null group by D pivot E label D \'Chemical\'",1)');
+    s.getRange('G1').setFormula('=QUERY(Feedback!A:M,"select C, count(M) where C is not null group by C label C \'Technician\', count(M) \'Reviews\'",1)');
+    s.setFrozenRows(1);
+  }
+}
+
+function photoFolder_() {
+  const it = DriveApp.getFoldersByName('Akkad review photos');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('Akkad review photos');
+}
+
+// The app sends reviews here
+function doPost(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  const lock = LockService.getScriptLock();
+  try {
+    const data = JSON.parse(e.postData.contents);
+    if (data.secret !== SECRET) return out({ ok: false, error: 'wrong_password' });
+    lock.waitLock(20000);
+    const sh = feedbackSheet_();
+    const last = sh.getLastRow();
+    const have = last > 1 ? sh.getRange(2, HEAD.length, last - 1, 1).getValues().map(r => String(r[0])) : [];
+    const saved = [];
+    (data.reviews || []).forEach(r => {
+      if (!r.id) return;
+      if (have.indexOf(String(r.id)) < 0) {
+        let photo = '';
+        if (r.photo && r.photo.indexOf('data:image/') === 0) {
+          const b64 = r.photo.split(',')[1];
+          const name = [r.date, r.technician, r.chemical].join(' - ') + '.jpg';
+          photo = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', name)).getUrl();
+        }
+        sh.appendRow([new Date(), r.date, r.technician, r.chemical, r.result, r.insects, r.amount, r.unit,
+          r.after, r.now, r.problems, photo, r.id]);
+      }
+      saved.push(r.id);
+    });
+    return out({ ok: true, saved: saved });
+  } catch (err) {
+    return out({ ok: false, error: String(err) });
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+function doGet() {
+  return ContentService.createTextOutput('Akkad feedback sheet is connected.');
+}

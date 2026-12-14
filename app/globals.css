@@ -214,3 +214,4 @@ dl.info dd{margin:0;font-weight:600}
 .opt:disabled{cursor:default}
 .opt em.was{color:var(--green);font-weight:700;font-family:inherit}
 .g3.bugs .opt{min-height:118px;font-size:14px;padding:10px 2px}.g3.bugs .opt em{font-size:13px}
+.sent{color:var(--green);font-weight:700}.wait{color:#9a6700;font-weight:700}.menu button:disabled{cursor:default;color:var(--soft)}

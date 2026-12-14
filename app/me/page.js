@@ -6,6 +6,7 @@ import Shell from '@/components/Shell';
 import { useApp } from '@/components/AppProvider';
 import Icon from '@/components/Icon';
 import { db } from '@/lib/db';
+import { syncPending } from '@/lib/sync';
 import { initials, shareFile, stats, toCSV, today, download } from '@/lib/util';
 
 export default function Me() {
@@ -25,6 +26,11 @@ export default function Me() {
   }, []);
 
   const s = stats(list);
+  const waiting = list.filter(r => !r.synced).length;
+  const sendNow = async () => {
+    const r = await syncPending(); await load();
+    toast(r.off ? 'The office sheet is not connected yet' : r.sent ? `Sent ${r.sent} to office` : navigator.onLine ? 'Could not send – try again later' : 'No internet – will send later');
+  };
   const name = tech ? tech.name.replace(/\s+/g, '-').toLowerCase() : 'me';
 
   const csv = async () => {
@@ -59,12 +65,13 @@ export default function Me() {
 
       <h2>My data</h2>
       <div className="menu">
+        <button onClick={sendNow} disabled={!waiting}><Icon n="share" />{waiting ? `Send ${waiting} waiting ${waiting === 1 ? 'review' : 'reviews'} to office` : 'All reviews are sent to office ✓'}<Icon n="chev" /></button>
         <button onClick={csv}><Icon n="download" />Send my reviews to office (Excel)<Icon n="chev" /></button>
         <button onClick={backup}><Icon n="download" />Save backup file<Icon n="chev" /></button>
         <button onClick={() => fileRef.current.click()}><Icon n="share" />Restore from backup<Icon n="chev" /></button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={restore} />
       </div>
-      <p className="note">Your reviews are saved on this phone only. Send or back them up often.</p>
+      <p className="note">Reviews are saved on this phone and sent to the office automatically when there is internet.</p>
 
       <h2>More</h2>
       <div className="menu">

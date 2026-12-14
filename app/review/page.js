@@ -40,9 +40,10 @@ function Detail() {
     <Shell back title={r.chemical}>
       <div className={`big ${res.c} ${res.c}-bg`}><i>{res.icon}</i><div><b>{res.label}</b><span className="ar" style={{ color: 'inherit' }}>{res.ar}</span></div></div>
       <div className="card"><dl className="info">{info.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl></div>
+      <p className="note"><span className={r.synced ? 'sent' : 'wait'}>{r.synced ? 'Sent to office ✓' : 'Waiting to send to office'}</span></p>
       {r.photo && <img className="photo-big" src={r.photo} alt="Photo" />}
       <div className="btns" style={{ marginTop: 14 }}>
-        <button className="btn g sm" onClick={share}><Icon n="share" size={18} />Send to office</button>
+        <button className="btn g sm" onClick={share}><Icon n="share" size={18} />Share</button>
         <button className="btn r sm" onClick={del}><Icon n="trash" size={18} />{sure ? 'Tap again to delete' : 'Delete'}</button>
       </div>
     </Shell>

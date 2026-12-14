@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { loadSettings } from '@/lib/settings';
 import { linkIsOld } from '@/lib/link';
+import { syncPending } from '@/lib/sync';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -25,6 +26,10 @@ export default function AppProvider({ children }) {
     })();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     navigator.storage?.persist?.().catch(() => {});
+    // send any waiting reviews to the office sheet now, and whenever internet comes back
+    const send = () => syncPending();
+    send(); addEventListener('online', send);
+    return () => removeEventListener('online', send);
   }, [refresh]);
 
   // signed in through the admin's login link; the profile is kept on this phone

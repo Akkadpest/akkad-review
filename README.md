@@ -26,6 +26,10 @@ A phone app (PWA) for Akkad Pest Control technicians to check on site
 The app decides the result: **Working**, **Partly** or **Not working**.
 A photo is required after a bad answer (nothing happened, same or more insects, or any problem).
 
+## Google Sheet (office database)
+Every saved review is sent to a Google Sheet automatically. Setup steps: [`google-sheet/README.md`](google-sheet/README.md).
+Needs two Vercel environment variables: `SHEET_URL` and `SHEET_SECRET`.
+
 ## Where data is stored
 - Each technician's reviews are saved **on their phone** (IndexedDB), separate per technician.
 - Technicians send reviews with **Send to office** (WhatsApp, with photos) or **Me → Send my reviews (Excel)**.

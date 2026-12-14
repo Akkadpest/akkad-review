@@ -192,7 +192,7 @@ export default function Admin() {
           <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
           <div><b>{s.problems}</b><small>Problems</small></div>
         </div>
-        <p className="note">Reviews saved on this device. Technicians send theirs by WhatsApp or Excel from their phone.</p>
+        <p className="note">This page shows reviews saved on this device. All technicians’ reviews go to your Google Sheet.</p>
         <h2>By chemical</h2>
         {chemicals.map(c => <ChemCard key={c.id} c={c} reviews={all.filter(r => r.chemicalId === c.id)} />)}
         <h2>By technician</h2>

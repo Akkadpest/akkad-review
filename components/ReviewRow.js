@@ -14,6 +14,7 @@ export default function ReviewRow({ r, showTech }) {
         {fmtDate(r.date)}
         {showTech && <><br />{r.techName}</>}
         {r.photo && <><br /><em className="fu">Photo</em></>}
+        <br /><span className={r.synced ? 'sent' : 'wait'}>{r.synced ? 'Sent ✓' : 'Waiting'}</span>
       </span>
     </Link>
   );

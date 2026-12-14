@@ -6,6 +6,7 @@ import { useApp } from '@/components/AppProvider';
 import Icon, { ProductPic } from '@/components/Icon';
 import BugIcon from '@/components/BugIcon';
 import { db } from '@/lib/db';
+import { syncPending } from '@/lib/sync';
 import { AFTER, DEFAULT_PESTS, NOW, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
 import { amountText, photoReason, shareReviews, today, uid, verdict } from '@/lib/util';
 
@@ -55,6 +56,7 @@ export default function Review() {
     try {
       await db.putReview(rec); await db.set(key, null);
       await loadToday(); setStage('end'); top();
+      syncPending().then(loadToday);
     } catch { toast('Could not save – phone storage is full or blocked'); }
   };
   const next = () => {
@@ -136,12 +138,12 @@ export default function Review() {
         <Q en="My feedback today" ar="تقييمي اليوم" />
         {mine.map(r => (
           <div key={r.id} className="fb"><Dot c={RESULTS[r.result].c}>{RESULTS[r.result].icon}</Dot>
-            <div><b>{r.chemical}</b>{RESULTS[r.result].label} · {r.insect}{amountText(r) && ' · ' + amountText(r)}{r.photo && ' · photo added'}</div></div>
+            <div><b>{r.chemical}</b>{RESULTS[r.result].label} · {r.insect}{amountText(r) && ' · ' + amountText(r)}{r.photo && ' · photo added'}<br /><span className={r.synced ? 'sent' : 'wait'}>{r.synced ? 'Sent to office ✓' : 'Waiting to send'}</span></div></div>
         ))}
         <button className="btn g full" style={{ marginTop: 6 }} onClick={() => { setA(null); setStage('pick'); top(); }}><Icon n="plus" size={20} />Review another chemical</button>
         <div className="bar">
           <button className="btn o" onClick={() => router.replace('/')}>Done</button>
-          <button className="btn" onClick={async () => { const s = await shareReviews(mine, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Send to office</button>
+          <button className="btn" onClick={async () => { const s = await shareReviews(mine, tech.name); if (s === 'copied') toast('Copied – paste it in WhatsApp'); }}><Icon n="share" size={18} />Share</button>
         </div>
       </Shell>
     );
