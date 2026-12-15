@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemical results</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#141B2D;--muted:#5B6472;--line:#E6E8EE;--bg:#F3F4F7;--ok:#17794A;--ok-bg:#E3F3EA;--ok-ink:#0F5C37;
+--mid:#F2B33D;--mid-bg:#FDF1D6;--mid-ink:#7A4B00;--bad:#B3261E;--bad-bg:#FBE4E2;--bad-ink:#8C1D17;--grey-bg:#ECEEF3;--grey-ink:#3A4252;--blue:#1F4FD8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 48px;display:flex;flex-direction:column;gap:24px}
+h1{margin:0;font-size:28px}h2{margin:0;font-size:18px}h3{margin:0 0 10px;font-size:15px}
+.muted{color:var(--muted);font-size:13px}
+.card{background:#fff;border-radius:14px;padding:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.kpi b{display:block;font-size:32px;margin-top:4px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:14px}
+thead th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:10px 16px}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+.num{text-align:right}
+.chem tbody tr{cursor:pointer}
+.chem tbody tr:hover th,.chem tbody tr:hover td{background:#F7F9FF}
+.chem tbody tr.sel th,.chem tbody tr.sel td{background:#F1F5FF}
+.chem tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.name{font-weight:600;font-size:15px}.sub{font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.pct{font-size:18px;font-weight:700}
+.bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}
+.bar i{display:block}.ok{background:var(--ok)}.mid{background:var(--mid)}.bad{background:var(--bad)}.blue{background:var(--blue)}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.c-ok{background:var(--ok-bg);color:var(--ok-ink)}.c-mid{background:var(--mid-bg);color:var(--mid-ink)}
+.c-bad{background:var(--bad-bg);color:var(--bad-ink)}.c-grey{background:var(--grey-bg);color:var(--grey-ink)}
+.t-ok{color:var(--ok)}.t-mid{color:#8A5A00}.t-bad{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;font-weight:500}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:3px}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cols{display:flex;flex-wrap:wrap;gap:24px}
+.cols>.main{flex:999 1 480px;min-width:0}.cols>.side{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.boxed{border:1px solid var(--line);border-radius:12px}
+.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.tiles div{border-radius:10px;padding:10px 4px;font-size:12px;font-weight:500}.tiles b{display:block;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.review{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:14px}
+.review img,.review .noimg{width:88px;height:88px;flex:none;border-radius:8px;object-fit:cover;background:var(--grey-bg)}
+
+[dir="rtl"]{text-align:right}
+[dir="rtl"] th,[dir="rtl"] td{text-align:right}
+[dir="rtl"] .num{text-align:left}
+[dir="rtl"] .row{flex-direction:row-reverse}
+
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out;padding:20px}
+#lightbox.open{display:flex}
+#lightbox img{max-width:96vw;max-height:96vh;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.review img{cursor:zoom-in}
+
+/* Arabic fit: keep layout same as English */
+[dir="rtl"] .tiles div{font-size:11px;line-height:1.25;word-break:break-word}
+[dir="rtl"] .tiles b{font-size:18px}
+[dir="rtl"] h3{font-size:14px}
+[dir="rtl"] h2{font-size:16px}
+[dir="rtl"] .chip{font-size:11px;padding:3px 8px}
+[dir="rtl"] .legend{font-size:12px}
+[dir="rtl"] thead th{font-size:11px;letter-spacing:0}
+[dir="rtl"] .sub{font-size:11px}
+[dir="rtl"] .kpi b{font-size:28px}
+[dir="rtl"] #langBtn{font-size:13px}
+[dir="rtl"] .review{font-size:13px}
+[dir="rtl"] body{font-family:'Noto Kufi Arabic',Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg" src="" alt=""></div>
+<div class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="muted" id="brand">Admin · Akkad field review</div><h1 id="h1">Chemical results</h1></div><button id="langBtn" onclick="setLang(LANG==='ar'?'en':'ar')" style="padding:8px 16px;border:1px solid var(--line);background:#fff;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--ink)">العربية</button></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div class="head">
+      <div><h2 id="allChemH">All chemicals, worst result first</h2><div class="muted" id="tapRow">Tap a row to open its results below.</div></div><div class="legend"><span id="lgW"><i class="ok"></i>Working</span><span id="lgP"><i class="mid"></i>Partly</span><span id="lgN"><i class="bad"></i>Not working</span></div>
+    </div>
+    <div class="scroll"><table class="chem" style="min-width:820px">
+      <thead><tr><th style="width:30%" id="thChem">Chemical</th><th style="width:28%" id="thRes">Result</th><th class="num" id="thWork">Working</th><th class="num" id="thRev">Reviews</th><th class="num" id="thProb">Problems</th><th id="thVer">Verdict</th></tr></thead>
+      <tbody id="chemRows"></tbody>
+    </table></div>
+  </div>
+  <div class="card" id="detail"></div>
+</div>
+
+<script>
+const MIN_REVIEWS = 4, GOOD_PCT = 80, BAD_PCT = 50;
+
+/* ---- i18n ---- */
+var LANG = localStorage.getItem('chem_lang') || 'en';
+var T = {
+  en: { brand:'Admin · Akkad field review', title:'Chemical results', allChem:'All chemicals, worst result first', tapRow:'Tap a row to open its results below.',
+    working:'Working', partly:'Partly', notworking:'Not working', chemical:'Chemical', result:'Result', reviews:'Reviews', problems:'Problems', verdict:'Verdict',
+    kReviews:'Reviews', across:'across', chemicals:'chemicals', kWorking:'Working', kNeeds:'Needs checking', nothingFlagged:'Nothing flagged', kNotTested:'Not tested yet', allTested:'All tested',
+    notrev:'not', noReviews:'No reviews yet', selected:'Selected chemical', byPest:'Result by pest', pest:'Pest', afterSpray:'Right after spraying', pestsNow:'Insects volume after applying',
+    odor:'Odor (smell)', sideEffects:'Side effects', notRecorded:'Not recorded', look:'Reviews to look at', noProblems:'No problems reported.', of:'of',
+    pestsNowLbl:'pests now', job:'Job', vWorkingWell:'Working well', vNeeds:'Needs checking', vNot:'Not working', vFew:'Too few reviews', vNotTested:'Not tested',
+    None:'None', Less:'Less', Same:'Same', More:'More', lessSmell:'Little', strongSmell:'Strong', noneSmell:'None', noPhoto:'No photo provided' },
+  ar: { brand:'الإدارة · مراجعة أكاد الميدانية', title:'نتائج المبيدات', allChem:'كل المبيدات، الأسوأ أولاً', tapRow:'اضغط على صف لعرض نتائجه بالأسفل.',
+    working:'فعّال', partly:'جزئياً', notworking:'غير فعّال', chemical:'المبيد', result:'النتيجة', reviews:'المراجعات', problems:'مشاكل', verdict:'الحكم',
+    kReviews:'المراجعات', across:'عبر', chemicals:'مبيدات', kWorking:'الفعالية', kNeeds:'بحاجة لمتابعة', nothingFlagged:'لا شيء', kNotTested:'لم تُختبر بعد', allTested:'كلها مُختبرة',
+    notrev:'غير فعّال', noReviews:'لا مراجعات بعد', selected:'المبيد المختار', byPest:'النتيجة حسب الآفة', pest:'الآفة', afterSpray:'مباشرة بعد الرش', pestsNow:'الآفات الآن، بالمتابعة',
+    odor:'الرائحة', sideEffects:'الآثار الجانبية', notRecorded:'غير مسجّل', look:'مراجعات للانتباه لها', noProblems:'لا مشاكل مُبلّغ عنها.', of:'من',
+    pestsNowLbl:'الآفات الآن', job:'طلب', vWorkingWell:'فعّال جيداً', vNeeds:'بحاجة لمتابعة', vNot:'غير فعّال', vFew:'مراجعات قليلة', vNotTested:'لم يُختبر',
+    None:'لا شيء', Less:'قليل', Same:'نفسه', More:'أكثر', lessSmell:'قليل', strongSmell:'قوية', noneSmell:'لا شيء', noPhoto:'لا توجد صورة' }
+};
+function t(k){ return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
+var KNOCK_LBL = { 'Came out and died':'Direct kill', 'Came out, still moving':'Effect, more moving', 'Nothing happened':'Nothing happened' };
+function setLang(l){ LANG=l; localStorage.setItem('chem_lang',l); document.documentElement.lang=l; document.documentElement.dir=(l==='ar'?'rtl':'ltr'); applyStatic(); renderKpis(); renderTable(); renderDetail(); document.getElementById('langBtn').textContent=(l==='ar'?'English':'العربية'); }
+function setTxt(id,val){ var e=document.getElementById(id); if(e) e.textContent=val; }
+function setLegend(id,val){ var e=document.getElementById(id); if(!e) return; var i=e.querySelector('i'); e.textContent=''; if(i) e.appendChild(i); e.appendChild(document.createTextNode(val)); }
+function applyStatic(){ setTxt('brand',t('brand')); setTxt('h1',t('title')); setTxt('allChemH',t('allChem')); setTxt('tapRow',t('tapRow'));
+  setLegend('lgW',t('working')); setLegend('lgP',t('partly')); setLegend('lgN',t('notworking'));
+  setTxt('thChem',t('chemical')); setTxt('thRes',t('result')); setTxt('thWork',t('working')); setTxt('thRev',t('reviews')); setTxt('thProb',t('problems')); setTxt('thVer',t('verdict')); }
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tally = list => { const t = { n: list.length, working: 0, partly: 0, not: 0 }; list.forEach(r => t[r.result]++); t.pct = t.n ? Math.round(t.working / t.n * 100) : null; return t; };
+const countBy = (list, pick) => list.reduce((m, r) => { [].concat(pick(r)).forEach(k => { if(k) m[k] = (m[k] || 0) + 1; }); return m; }, {});
+const tone = p => p === null ? 'grey' : p >= GOOD_PCT ? 'ok' : p >= BAD_PCT ? 'mid' : 'bad';
+const verdict = tt => !tt.n ? [t('vNotTested'), 'grey'] : tt.n < MIN_REVIEWS ? [t('vFew'), 'grey'] : tt.pct >= GOOD_PCT ? [t('vWorkingWell'), 'ok'] : tt.pct >= BAD_PCT ? [t('vNeeds'), 'mid'] : [t('vNot'), 'bad'];
+const bar = t => '<div class="bar">' + ['working:ok', 'partly:mid', 'not:bad'].map(x => { const [k, c] = x.split(':'); return t[k] ? '<i class="' + c + '" style="width:' + (t[k] / t.n * 100) + '%"></i>' : ''; }).join('') + '</div>';
+
+let CHEMICALS = [], REVIEWS = [], rows = [], selected = '';
+
+function renderKpis() {
+  const all = tally(REVIEWS), tested = rows.filter(r => r.t.n), untested = rows.filter(r => !r.t.n);
+  const flagged = rows.filter(r => ['mid', 'bad'].includes(verdict(r.t)[1]));
+  document.getElementById('kpis').innerHTML =
+    '<div class="card kpi"><span class="muted">' + t('kReviews') + '</span><b>' + all.n + '</b><span class="muted">' + t('across') + ' ' + tested.length + ' ' + t('chemicals') + '</span></div>' +
+    '<div class="card kpi"><span class="muted">' + t('kWorking') + '</span><b class="t-' + tone(all.pct) + '">' + (all.pct ?? '–') + '%</b><span class="muted">' + all.working + ' ' + t('working') + ' · ' + all.partly + ' ' + t('partly') + ' · ' + all.not + ' ' + t('notrev') + '</span></div>' +
+    '<div class="card kpi"><span class="muted">' + t('kNeeds') + '</span><b class="' + (flagged.length ? 't-bad' : '') + '">' + flagged.length + '</b><span class="muted">' + esc(flagged.map(r => r.name).join(' · ') || t('nothingFlagged')) + '</span></div>' +
+    '<div class="card kpi"><span class="muted">' + t('kNotTested') + '</span><b>' + untested.length + '</b><span class="muted">' + esc(untested.map(r => r.name).join(' · ') || t('allTested')) + '</span></div>';
+}
+function renderTable() {
+  document.getElementById('chemRows').innerHTML = rows.map(c => { const [label, v] = verdict(c.t);
+    return '<tr tabindex="0" data-name="' + esc(c.name) + '" class="' + (c.name === selected ? 'sel' : '') + '">' +
+      '<th><div class="name">' + esc(c.name) + '</div><div class="sub">' + esc(c.info) + '</div></th>' +
+      '<td>' + bar(c.t) + '<div class="sub" style="margin-top:6px">' + (c.t.n ? c.t.working + ' ' + t('working') + ' · ' + c.t.partly + ' ' + t('partly') + ' · ' + c.t.not + ' ' + t('notrev') : t('noReviews')) + '</div></td>' +
+      '<td class="num pct t-' + tone(c.t.pct) + '">' + (c.t.pct === null ? '–' : c.t.pct + '%') + '</td>' +
+      '<td class="num">' + c.t.n + '</td>' +
+      '<td class="num ' + (c.t.not ? 't-bad' : '') + '" style="font-weight:600">' + (c.t.n ? c.t.not : '–') + '</td>' +
+      '<td><span class="chip c-' + v + '">' + label + '</span></td></tr>'; }).join('');
+}
+function renderDetail() {
+  const c = rows.find(r => r.name === selected), list = c.reviews, tt = c.t, el = document.getElementById('detail');
+  if (!tt.n) { el.innerHTML = '<h2>' + esc(c.name) + '</h2><p class="muted">No reviews yet.</p>'; return; }
+  const pests = Object.keys(countBy(list, r => r.pests)).map(p => ({ p, t: tally(list.filter(r => r.pests.includes(p))) })).sort((a, b) => b.t.n - a.t.n);
+  const knock = countBy(list, r => r.knockdown), now = countBy(list, r => r.now), fx = countBy(list, r => r.effects);
+  const nowTone = { None: 'ok', Less: 'ok', Same: 'mid', More: 'bad' };
+  const order = { 'not': 0, 'partly': 1, 'working': 2 }; const flagged = list.slice().sort((a, b) => (order[a.result] ?? 3) - (order[b.result] ?? 3));
+  el.innerHTML =
+    '<div class="head"><div><div class="muted" style="font-weight:600;text-transform:uppercase;font-size:12px">' + t('selected') + '</div>' +
+      '<h2 style="font-size:22px">' + esc(c.name) + '</h2>' +
+      '<div class="muted">' + tt.n + ' ' + t('reviews') + ' · ' + tt.working + ' ' + t('working') + ' · ' + tt.partly + ' ' + t('partly') + ' · ' + tt.not + ' ' + t('notworking') + '</div></div></div>' +
+    '<div class="cols"><div class="main"><h3>' + t('byPest') + '</h3><div class="scroll boxed"><table style="min-width:460px">' +
+      '<thead><tr><th style="width:26%">' + t('pest') + '</th><th style="width:40%">' + t('result') + '</th><th class="num">' + t('working') + '</th><th class="num">' + t('reviews') + '</th></tr></thead><tbody>' +
+      pests.map(x => '<tr><th style="font-weight:600">' + esc(x.p) + '</th><td>' + bar(x.t) + '</td><td class="num t-' + tone(x.t.pct) + '" style="font-weight:700">' + x.t.pct + '%</td><td class="num">' + x.t.n + '</td></tr>').join('') +
+      '</tbody></table></div></div>' +
+      '<div class="side"><div><h3>' + t('afterSpray') + '</h3>' + Object.entries(knock).map(([k, n]) => '<div style="margin-bottom:10px"><div class="row"><span>' + esc(KNOCK_LBL[k] || k) + '</span><b>' + n + ' of ' + tt.n + '</b></div><div class="bar"><i class="blue" style="width:' + (n / tt.n * 100) + '%"></i></div></div>').join('') + '</div>' +
+      '<div><h3>' + t('pestsNow') + '</h3><div class="tiles">' + ['None', 'Less', 'Same', 'More'].map(k => '<div class="c-' + nowTone[k] + '"><b>' + (now[k] || 0) + '</b>' + t(k) + '</div>').join('') + '</div></div>' +
+      '<div><h3>' + t('odor') + '</h3><div class="tiles" style="grid-template-columns:repeat(3,1fr)">' + (function(){var o=countBy(list,function(r){return (r.effects||[]).filter(function(e){return /smell/i.test(e);});}); var cats=[["Less smell","ok"],["Strong smell","bad"],["Not recorded","grey"]]; var rec=Object.values(o).reduce(function(a,b){return a+b;},0); var none=tt.n-rec; o["Not recorded"]=none>0?none:0; var lbl={"Less smell":t('lessSmell'),"Strong smell":t('strongSmell'),"Not recorded":t('noneSmell')}; return cats.map(function(c){return '<div class="c-'+c[1]+'"><b>'+(o[c[0]]||0)+'</b>'+(lbl[c[0]]||c[0])+'</div>';}).join(""); })() + '</div></div>' + '<div><h3>' + t('sideEffects') + '</h3><div class="chips">' + (Object.keys(fx).length ? Object.entries(fx).map(([k, n]) => '<span class="chip c-grey" style="font-weight:500;font-size:13px">' + esc(k) + ' · ' + n + ' of ' + tt.n + '</span>').join('') : '<span class="muted">' + t('notRecorded') + '</span>') + '</div></div></div></div>' +
+    '<div style="margin-top:20px"><h3>' + t('look') + '</h3>' + (flagged.length ? '<div class="reviews">' + flagged.map(r => '<div class="review">' +
+      (r.photo ? '<img src="' + esc(r.photo) + '" alt="Job ' + esc(r.job) + ' photo" onclick="zoomImg(this.src)">' : '<div class="noimg" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:#8a8f99;padding:6px">' + t('noPhoto') + '</div>') +
+      '<div><span class="chip c-' + (r.result === 'not' ? 'bad' : r.result === 'partly' ? 'mid' : 'ok') + '">' + (r.result === 'not' ? t('notworking') : r.result === 'partly' ? t('partly') : t('working')) + '</span>' +
+      '<div style="font-weight:600;font-size:14px;margin-top:6px">' + esc(r.pests.join(', ')) + ' · ' + t('pestsNowLbl') + ': ' + ((T[LANG]&&T[LANG][r.now])||r.now) + '</div>' +
+      '<div class="muted">' + esc([r.technician, (r.date + ' ' + r.time).trim(), r.area, t('job') + ' ' + r.job, r.dose].filter(Boolean).join(' · ')) + '</div></div></div>').join('') + '</div>' : '<p class="muted">' + t('noProblems') + '</p>') + '</div>';
+}
+function zoomImg(src){ var lb=document.getElementById('lightbox'); document.getElementById('lightboxImg').src=src; lb.classList.add('open'); }
+function pick(name) { selected = name; renderTable(); renderDetail(); }
+function boot() {
+  rows = CHEMICALS.map(c => ({ ...c, reviews: REVIEWS.filter(r => r.chemical === c.name) })).map(c => ({ ...c, t: tally(c.reviews) }))
+    .sort((a, b) => (a.t.pct ?? 101) - (b.t.pct ?? 101) || b.t.n - a.t.n);
+  selected = (rows.find(r => r.t.n) || rows[0] || {}).name || '';
+  const tbody = document.getElementById('chemRows');
+  tbody.addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) pick(tr.dataset.name); });
+  tbody.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.name) pick(e.target.dataset.name); });
+  document.getElementById('langBtn').textContent=(LANG==='ar'?'English':'العربية'); document.documentElement.lang=LANG; document.documentElement.dir=(LANG==='ar'?'rtl':'ltr'); applyStatic(); renderKpis(); renderTable(); renderDetail();
+}
+function loadData(){
+  var pin = sessionStorage.getItem('akkad-admin-pin') || '';
+  fetch('/api/chem-results', { headers: { 'x-admin-pin': pin } }).then(r => r.json()).then(d => {
+    if (d && (d.error === 'wrong_pin' || d.error === 'need_pin')) {
+      var p = prompt('Enter admin PIN');
+      if (p) { sessionStorage.setItem('akkad-admin-pin', p.trim()); loadData(); return; }
+      document.body.innerHTML = '<div class="wrap"><h1>PIN required</h1></div>'; return;
+    }
+    if (!d || !d.ok) { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1><p class="muted">' + esc((d && d.error) || '') + '</p></div>'; return; }
+    CHEMICALS = d.chemicals; REVIEWS = d.reviews; boot();
+  }).catch(() => { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1></div>'; });
+}
+loadData();
+</script>
+</body>
+</html>
