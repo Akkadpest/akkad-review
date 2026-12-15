@@ -183,10 +183,19 @@ function boot() {
   tbody.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.name) pick(e.target.dataset.name); });
   document.getElementById('langBtn').textContent=(LANG==='ar'?'English':'العربية'); document.documentElement.lang=LANG; document.documentElement.dir=(LANG==='ar'?'rtl':'ltr'); applyStatic(); renderKpis(); renderTable(); renderDetail();
 }
-fetch('/api/chem-results').then(r => r.json()).then(d => {
-  if (!d.ok) { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1><p class="muted">' + esc(d.error || '') + '</p></div>'; return; }
-  CHEMICALS = d.chemicals; REVIEWS = d.reviews; boot();
-}).catch(() => { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1></div>'; });
+function loadData(){
+  var pin = sessionStorage.getItem('akkad-admin-pin') || '';
+  fetch('/api/chem-results', { headers: { 'x-admin-pin': pin } }).then(r => r.json()).then(d => {
+    if (d && (d.error === 'wrong_pin' || d.error === 'need_pin')) {
+      var p = prompt('Enter admin PIN');
+      if (p) { sessionStorage.setItem('akkad-admin-pin', p.trim()); loadData(); return; }
+      document.body.innerHTML = '<div class="wrap"><h1>PIN required</h1></div>'; return;
+    }
+    if (!d || !d.ok) { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1><p class="muted">' + esc((d && d.error) || '') + '</p></div>'; return; }
+    CHEMICALS = d.chemicals; REVIEWS = d.reviews; boot();
+  }).catch(() => { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1></div>'; });
+}
+loadData();
 </script>
 </body>
 </html>
