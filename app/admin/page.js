@@ -230,6 +230,7 @@ export default function Admin() {
       </>}
 
       {tab === 'rep' && <>
+        <a href="/chemicals.html" className="btn g full" style={{ marginBottom: 12, textDecoration: 'none', display: 'block', textAlign: 'center' }}>📊 Chemical results dashboard</a>
         <div className="kp">
           <div><b>{s.n}</b><small>Reviews</small></div>
           <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
