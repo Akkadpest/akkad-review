@@ -229,7 +229,7 @@ export default function Admin() {
         </div>}
       </>}
 
-      {tab === 'rep' && <div className="repwrap">
+      {tab === 'rep' && <>
         <div className="kp">
           <div><b>{s.n}</b><small>Reviews</small></div>
           <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
@@ -259,7 +259,7 @@ export default function Admin() {
           {Object.entries(RESULTS).map(([k, r]) => <div key={k} className="row"><span className={'dot ' + r.c} /><span className="grow"><b>{r.label}</b></span><span className="r">{all.filter(x => x.result === k).length}</span></div>)}
         </div>
         <button className="btn g full" style={{ marginTop: 14 }} onClick={exportAll}><Icon n="download" size={18} />Export all to Excel</button>
-      </div>}
+      </>}
 
       {tab === 'set' && <AdminSettings shared={shared} toast={toast} refresh={refresh} copyJSON={copyJSON} chemicals={chemicals} team={team}
         lock={() => { try { sessionStorage.removeItem('akkad-admin'); } catch {} setOk(false); setPin(''); }} />}
