@@ -256,3 +256,8 @@ button.trow{width:100%;padding:10px 0;min-height:60px;background:none;border:0;c
 .jobbar{display:flex;align-items:center;gap:10px;background:var(--tile);border-radius:16px;padding:10px 14px;margin-bottom:14px}
 .jobbar b{display:block}.jobbar small{color:var(--soft);font-size:13px}
 .schedin{min-height:150px;font-size:13px;font-family:ui-monospace,monospace}
+
+/* Reports tab: red background */
+.repwrap{background:#c0392b;color:#fff;margin:-16px;padding:16px;min-height:100vh}
+.repwrap h2,.repwrap .mut,.repwrap small,.repwrap .note{color:#fff}
+.repwrap .kp,.repwrap .tech,.repwrap .menu,.repwrap .row{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
