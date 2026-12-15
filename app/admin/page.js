@@ -359,6 +359,9 @@ function Schedule({ team, toast }) {
     <input id="sdate" type="date" value={date} onChange={e => setDate(e.target.value)} />
     <label className="fl" htmlFor="stext">Paste the schedule page here</label>
     <textarea id="stext" className="schedin" value={text} onChange={e => { setText(e.target.value); setMsg(''); }} placeholder="Open the day in the booking system, select all (Ctrl+A), copy (Ctrl+C), and paste here (Ctrl+V)." />
+    <label className="btn o sm" style={{ marginTop: 8, display: 'inline-flex', cursor: 'pointer' }}>Or choose a CSV file
+      <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden onChange={async e => { const file = e.target.files[0]; e.target.value = ''; if (file) { setText(await file.text()); setMsg(''); } }} /></label>
+    <p className="note">CSV format, one job per line: <b>Technician, Time, Job number, Area</b> – for example <b>Hari, 10:00 AM, 573538, Spring</b></p>
     <p className="note">Only the job number, time and area are saved. Customer names, phones and addresses are not kept.</p>
     {!!text.trim() && <>
       <h2>Found {rows.length} jobs</h2>
