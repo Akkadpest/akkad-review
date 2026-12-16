@@ -29,6 +29,7 @@ export default function Admin() {
   const [sureNew, setSureNew] = useState(false);
   const [shared, setShared] = useState(false);
   const [src, setSrc] = useState('');
+  const [day, setDay] = useState('');             // '' = all days
 
   useEffect(() => { try { setOk(sessionStorage.getItem('akkad-admin') === '1'); } catch {} }, []);
   // One PIN for all phones when ADMIN_PIN is set in Vercel; otherwise the PIN saved on this device.
@@ -169,8 +170,11 @@ export default function Admin() {
   }
 
   // ----- reports -----
-  const s = stats(all);
-  const byTech = groupBy(all, r => r.techName);
+  // Reports can show one day or all days
+  const days = [...new Set(all.map(r => r.date).filter(Boolean))].sort().reverse();
+  const shown = day && days.includes(day) ? all.filter(r => r.date === day) : all;
+  const s = stats(shown);
+  const byTech = groupBy(shown, r => r.techName);
   const exportAll = async () => {
     if (!all.length) return toast('No reviews on this device');
     const r = await shareFile(`akkad-all-reviews-${today()}.csv`, toCSV(all), 'text/csv');
@@ -231,6 +235,10 @@ export default function Admin() {
 
       {tab === 'rep' && <>
         <a href="/chemicals.html" className="btn g full" style={{ marginBottom: 12, textDecoration: 'none', display: 'block', textAlign: 'center' }}>📊 Chemical results dashboard</a>
+        <div className="days" role="group" aria-label="Choose the day">
+          <button className={'chip' + (shown === all ? ' on' : '')} onClick={() => setDay('')}>All days<small>{all.length}</small></button>
+          {days.map(d => <button key={d} className={'chip' + (shown !== all && day === d ? ' on' : '')} onClick={() => setDay(d)}>{fmtDate(d)}<small>{all.filter(r => r.date === d).length}</small></button>)}
+        </div>
         <div className="kp">
           <div><b>{s.n}</b><small>Reviews</small></div>
           <div className="gn"><b>{s.n ? s.pWorking + '%' : '–'}</b><small>Working</small></div>
@@ -245,7 +253,7 @@ export default function Admin() {
           sheet_unreachable: 'Showing this device only. Could not reach the Google Sheet.',
           offline: 'Showing this device only. No internet.',
         }[src] || 'Loading…'} <button className="lnk" onClick={loadAll}>Refresh</button></p>
-        <h2>By technician</h2>
+        <h2>By technician{shown !== all ? ' · ' + fmtDate(day) : ''}</h2>
         <p className="note" style={{ marginTop: -4 }}>Tap a name to see all their reviews and photos.</p>
         {byTech.map(([n, rs]) => { const t = stats(rs); return (
           <details key={n} className="tech">
@@ -254,10 +262,10 @@ export default function Admin() {
           </details>); })}
         {!byTech.length && <p className="note">No reviews yet.</p>}
         <h2>By chemical</h2>
-        {chemicals.map(c => <ChemCard key={c.id} c={c} reviews={all.filter(r => r.chemicalId === c.id)} />)}
+        {chemicals.map(c => <ChemCard key={c.id} c={c} reviews={shown.filter(r => r.chemicalId === c.id)} />)}
         <h2>By result</h2>
         <div className="menu">
-          {Object.entries(RESULTS).map(([k, r]) => <div key={k} className="row"><span className={'dot ' + r.c} /><span className="grow"><b>{r.label}</b></span><span className="r">{all.filter(x => x.result === k).length}</span></div>)}
+          {Object.entries(RESULTS).map(([k, r]) => <div key={k} className="row"><span className={'dot ' + r.c} /><span className="grow"><b>{r.label}</b></span><span className="r">{shown.filter(x => x.result === k).length}</span></div>)}
         </div>
         <button className="btn g full" style={{ marginTop: 14 }} onClick={exportAll}><Icon n="download" size={18} />Export all to Excel</button>
       </>}
