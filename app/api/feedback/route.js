@@ -6,6 +6,8 @@ import { AFTER, NOW, PROBLEMS, RESULTS, UNITS } from '@/lib/constants';
 import { pairText } from '@/lib/util';
 
 const str = (v, n = 120) => String(v ?? '').slice(0, n);
+// typed text must never be read by the sheet as a formula
+const typed = (v, n) => str(v, n).replace(/[\r\n]+/g, ' ').replace(/^([=+\-@])/, "'$1");
 
 export async function POST(req) {
   const url = process.env.SHEETS_URL || process.env.SHEET_URL;
@@ -18,7 +20,8 @@ export async function POST(req) {
     date: str(r.date, 10),
     time: /^\d{1,2}:\d\d( [AP]M)?$/.test(r.time || '') ? r.time : '',
     job: /^\d{1,12}$/.test(String(r.job || '')) ? String(r.job) : '',
-    area: str(r.area, 60),
+    area: typed(r.area, 60),
+    comment: typed(r.comment, 300),
     technician: str(r.techName, 60),
     chemical: str(r.chemical),
     result: RESULTS[r.result]?.label || '',
@@ -63,7 +66,7 @@ export async function GET(req) {
     const out = await res.json();
     if (!out.ok || !Array.isArray(out.rows)) return Response.json({ ok: false, error: 'old_script' }, { status: 502 });
     const reviews = out.rows.filter(r => r.id).map(r => ({
-      id: r.id, date: r.date, time: r.time || '', area: r.area || '', job: r.job || '', created: r.received || 0, techName: r.technician, chemical: r.chemical,
+      id: r.id, date: r.date, time: r.time || '', area: r.area || '', job: r.job || '', comment: r.comment || '', created: r.received || 0, techName: r.technician, chemical: r.chemical,
       result: keyOf(RESULTS, r.result), insect: r.insects, insects: r.insects ? r.insects.split(', ') : [],
       amount: r.amount, unit: keyOf(UNITS, r.unit), after: keyOf(AFTER, r.after), now: keyOf(NOW, r.now),
       problems: r.problems.split(', ').map(l => keyOf(PROBLEMS, l)).filter(Boolean),

@@ -33,6 +33,7 @@ export default function FeedbackCard({ r, big }) {
         {[r.techName, fmtDate(r.date), whereText(r)].filter(Boolean).join(' · ')}<br />
         {[insectText(r), amountText(r), AFTER[r.after]?.label, NOW[r.now] && 'Now: ' + NOW[r.now].label].filter(Boolean).join(' · ')}<br />
         {pairsText(r)}
+        {r.comment && <span className="cm">“{r.comment}”</span>}
       </div>
       {r.photo ? <a href={r.photo} target="_blank" rel="noopener"><img src={r.photo} alt="Photo from technician" /></a>
         : r.photoUrl ? <DrivePhoto url={r.photoUrl} /> : null}

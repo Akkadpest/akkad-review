@@ -61,11 +61,11 @@ export default function Review() {
   const tapInsect = p => set('insects', p === 'Other' ? (a.insects.includes('Other') ? [] : ['Other'])
     : a.insects.includes(p) ? a.insects.filter(x => x !== p) : [...a.insects.filter(x => x !== 'Other'), p]);
 
-  const answered = a && { 0: a.area?.trim() && a.time, 1: a.insects?.length, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems }[step];
+  const answered = a && { 0: a.area?.trim() && a.time, 1: a.insects?.length, 2: a.amount, 3: a.after, 4: a.now, 5: a.problems, 6: true }[step];
   const save = async () => {
     const now = Date.now();
     const area = (a.area || '').trim().slice(0, 60);
-    const rec = { ...a, area, insect: a.insects.join(', '), problems: a.problems || [], result: verdict(a), id: uid('r'), created: now, date: today(), techId: tech.id, techName: tech.name };
+    const rec = { ...a, comment: (a.comment || '').trim().slice(0, 300), area, insect: a.insects.join(', '), problems: a.problems || [], result: verdict(a), id: uid('r'), created: now, date: today(), techId: tech.id, techName: tech.name };
     try {
       await db.putReview(rec); await db.set(key, null);
       const list = a.job ? areas : [area, ...areas.filter(x => x.toLowerCase() !== area.toLowerCase())].slice(0, 6);
@@ -77,7 +77,7 @@ export default function Review() {
   const next = () => {
     if (!answered) return toast(step === 0 ? 'Type the area first' : 'Tap an answer first');
     setOther(false); top();
-    if (step < 5) return setStep(step + 1);
+    if (step < 6) return setStep(step + 1);
     if (photoReason(a) && !a.photo) return setStage('photo');
     save();
   };
@@ -174,7 +174,7 @@ export default function Review() {
   return (
     <Shell>
       <Pill />
-      <div className="steps">{(a.job ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5]).map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+      <div className="steps">{(a.job ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6]).map(n => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
 
       {step === 0 && <>
         <Q en="Where and what time?" ar="أين ومتى؟" />
@@ -218,7 +218,13 @@ export default function Review() {
         ))}
       </>}
 
-      <div className="bar"><button className="btn g" disabled={!answered} onClick={next}>Next</button></div>
+      {step === 6 && <>
+        <Q en="Any comment?" ar="هل لديك تعليق؟" />
+        <p className="mut" style={{ margin: '-8px 0 12px' }}>Write anything the office should know. You can leave it empty.</p>
+        <textarea id="comment" rows={5} maxLength={300} value={a.comment || ''} onChange={e => set('comment', e.target.value)} placeholder="Write your comment here · اكتب تعليقك هنا" aria-label="Comment" />
+      </>}
+
+      <div className="bar"><button className="btn g" disabled={!answered} onClick={next}>{step === 6 ? ((a.comment || '').trim() ? 'Finish' : 'Finish without comment') : 'Next'}</button></div>
     </Shell>
   );
 }

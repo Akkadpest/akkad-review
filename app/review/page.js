@@ -28,7 +28,7 @@ function Detail() {
     ['Date', r.date && new Date(r.date + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })],
     ['Job', r.job], ['Time', r.time], ['Area', r.area],
     ['Insect', insectText(r)], ['Amount used', amountText(r)], ['Right after', AFTER[r.after]?.label], ['Infestation now', NOW[r.now]?.label],
-    ['Smell', pairText(r, 'smell')], ['Stain', pairText(r, 'stain')], ['Irritation', pairText(r, 'irritation')],
+    ['Smell', pairText(r, 'smell')], ['Stain', pairText(r, 'stain')], ['Irritation', pairText(r, 'irritation')], ['Comment', r.comment],
   ].filter(([, v]) => v);
 
   const del = async () => {

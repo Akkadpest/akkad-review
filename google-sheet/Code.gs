@@ -4,7 +4,7 @@
 const SECRET = '';
 
 const HEAD = ['Received', 'Date', 'Technician', 'Chemical', 'Result', 'Insects', 'Amount', 'Unit',
-  'Right after', 'Infestation now', 'Problems', 'Photo', 'Review ID', 'Time', 'Area', 'Smell', 'Stain', 'Irritation', 'Job'];
+  'Right after', 'Infestation now', 'Problems', 'Photo', 'Review ID', 'Time', 'Area', 'Smell', 'Stain', 'Irritation', 'Job', 'Comment'];
 const ID_COL = 13; // Review ID stays in column M; newer columns are added after it
 
 function feedbackSheet_() {
@@ -57,7 +57,7 @@ function listRows_() {
     return { received: v[0] instanceof Date ? v[0].getTime() : 0, date: d, technician: String(v[2]), chemical: String(v[3]),
       result: String(v[4]), insects: String(v[5]), amount: String(v[6]), unit: String(v[7]), after: String(v[8]),
       now: String(v[9]), problems: String(v[10]), photo: String(v[11]), id: String(v[12]),
-      time: v[13] instanceof Date ? Utilities.formatDate(v[13], tz, 'hh:mm a') : String(v[13]), area: String(v[14]), job: String(v[18]) };
+      time: v[13] instanceof Date ? Utilities.formatDate(v[13], tz, 'hh:mm a') : String(v[13]), area: String(v[14]), job: String(v[18]), comment: String(v[19]) };
   });
 }
 
@@ -133,7 +133,7 @@ function doPost(e) {
           photo = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', name)).getUrl();
         }
         sh.appendRow([new Date(), r.date, r.technician, r.chemical, r.result, r.insects, r.amount, r.unit,
-          r.after, r.now, r.problems, photo, r.id, r.time || '', r.area || '', r.smell || '', r.stain || '', r.irritation || '', r.job || '']);
+          r.after, r.now, r.problems, photo, r.id, r.time || '', r.area || '', r.smell || '', r.stain || '', r.irritation || '', r.job || '', r.comment || '']);
       }
       saved.push(r.id);
     });
