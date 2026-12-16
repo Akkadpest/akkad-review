@@ -2,7 +2,7 @@
 // (through the Apps Script in /google-sheet). The sheet address and password
 // stay on the server: set SHEETS_URL in Vercel (same name as the pestcontrol.ae
 // website uses). SHEET_SECRET is an optional extra password.
-import { AFTER, NOW, PROBLEMS, RESULTS, UNITS } from '@/lib/constants';
+import { AFTER, NOW, PROBLEMS, RESULTS, SMELL, UNITS } from '@/lib/constants';
 import { pairText } from '@/lib/util';
 
 const str = (v, n = 120) => String(v ?? '').slice(0, n);
@@ -66,7 +66,7 @@ export async function GET(req) {
     const out = await res.json();
     if (!out.ok || !Array.isArray(out.rows)) return Response.json({ ok: false, error: 'old_script' }, { status: 502 });
     const reviews = out.rows.filter(r => r.id).map(r => ({
-      id: r.id, date: r.date, time: r.time || '', area: r.area || '', job: r.job || '', comment: r.comment || '', created: r.received || 0, techName: r.technician, chemical: r.chemical,
+      id: r.id, date: r.date, time: r.time || '', area: r.area || '', job: r.job || '', comment: r.comment || '', smell: keyOf(SMELL, r.smell || ''), created: r.received || 0, techName: r.technician, chemical: r.chemical,
       result: keyOf(RESULTS, r.result), insect: r.insects, insects: r.insects ? r.insects.split(', ') : [],
       amount: r.amount, unit: keyOf(UNITS, r.unit), after: keyOf(AFTER, r.after), now: keyOf(NOW, r.now),
       problems: r.problems.split(', ').map(l => keyOf(PROBLEMS, l)).filter(Boolean),

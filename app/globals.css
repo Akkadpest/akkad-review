@@ -260,3 +260,5 @@ button.trow{width:100%;padding:10px 0;min-height:60px;background:none;border:0;c
 .days{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px;scrollbar-width:thin}
 .days .chip{flex:none;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .days .chip small{font-size:12px;font-weight:700;opacity:.7}
+.rowt{display:flex;justify-content:space-between;font-weight:800;font-size:14px;color:var(--soft);margin:4px 2px 6px}.rowt em{font-style:normal;font-family:var(--f-ar),sans-serif;font-weight:500}
+.g3.pair{margin-bottom:10px}.g3.pair .opt{min-height:88px}

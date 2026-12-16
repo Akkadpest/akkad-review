@@ -57,7 +57,7 @@ function listRows_() {
     return { received: v[0] instanceof Date ? v[0].getTime() : 0, date: d, technician: String(v[2]), chemical: String(v[3]),
       result: String(v[4]), insects: String(v[5]), amount: String(v[6]), unit: String(v[7]), after: String(v[8]),
       now: String(v[9]), problems: String(v[10]), photo: String(v[11]), id: String(v[12]),
-      time: v[13] instanceof Date ? Utilities.formatDate(v[13], tz, 'hh:mm a') : String(v[13]), area: String(v[14]), job: String(v[18]), comment: String(v[19]) };
+      time: v[13] instanceof Date ? Utilities.formatDate(v[13], tz, 'hh:mm a') : String(v[13]), area: String(v[14]), job: String(v[18]), comment: String(v[19]), smell: String(v[15]) };
   });
 }
 

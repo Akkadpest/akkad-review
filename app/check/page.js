@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Shell from '@/components/Shell';
 import { useApp } from '@/components/AppProvider';
@@ -7,7 +7,7 @@ import Icon, { ProductPic } from '@/components/Icon';
 import BugIcon from '@/components/BugIcon';
 import { db } from '@/lib/db';
 import { syncPending } from '@/lib/sync';
-import { AFTER, DEFAULT_PESTS, NOW, PAIRS, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
+import { AFTER, AFTER_EAT, AFTER_SPRAY, isEaten, SMELL, DEFAULT_PESTS, NOW, PAIRS, PEST_AR, PROBLEMS, RESULTS, UNITS, unitFor } from '@/lib/constants';
 import { amountText, photoReason, shareReviews, today, uid, verdict } from '@/lib/util';
 
 const clock = () => new Date().toTimeString().slice(0, 5);
@@ -49,10 +49,10 @@ export default function Review() {
   const chem = chemicals.find(c => c.id === a?.chemicalId);
   const set = (k, v) => setA(x => ({ ...x, [k]: v }));
   // problems stays empty (not answered) until one side of every pair is picked
-  const setPair = (k, bad) => setA(x => {
-    const pp = { ...(x.pp || {}), [k]: bad };
-    const done = PAIRS.every(([n]) => typeof pp[n] === 'boolean');
-    return { ...x, pp, problems: done ? PAIRS.map(([n]) => n).filter(n => pp[n]) : null };
+  const setPair = (k, v) => setA(x => {
+    const pp = { ...(x.pp || {}), [k]: v };
+    const done = !!SMELL[pp.smell] && typeof pp.stain === 'boolean' && typeof pp.irritation === 'boolean';
+    return { ...x, pp, smell: SMELL[pp.smell] ? pp.smell : '', problems: done ? [pp.smell === 'strong' && 'smell', pp.stain && 'stain', pp.irritation && 'irritation'].filter(Boolean) : null };
   });
   const top = () => scrollTo({ top: 0 });
 
@@ -199,8 +199,10 @@ export default function Review() {
       </>}
 
       {step === 3 && <>
-        <Q en="Right after, what did the insects do?" ar="ماذا فعلت الحشرات مباشرة؟" />
-        {Object.entries(AFTER).map(([k, o]) => <Opt key={k} cls="row" on={a.after === k} onClick={() => set('after', k)}><Dot c={o.c}>{o.icon}</Dot><span>{o.label}<em>{o.ar}</em></span></Opt>)}
+        {isEaten(chem)
+          ? <Q en={`Did the insects eat the ${chem.type.toLowerCase()}?`} ar={chem.type === 'Gel' ? 'هل أكلت الحشرات الجل؟' : 'هل أكلت الحشرات الطعم؟'} />
+          : <Q en="Right after, what did the insects do?" ar="ماذا فعلت الحشرات مباشرة؟" />}
+        {(isEaten(chem) ? AFTER_EAT : AFTER_SPRAY).map(k => { const o = AFTER[k]; return <Opt key={k} cls="row" on={a.after === k} onClick={() => set('after', k)}><Dot c={o.c}>{o.icon}</Dot><span>{o.label}<em>{o.ar}</em></span></Opt>; })}
       </>}
 
       {step === 4 && <>
@@ -210,12 +212,17 @@ export default function Review() {
 
       {step === 5 && <>
         <Q en="After using the chemical" ar="بعد استخدام المبيد" />
-        {PAIRS.map(([k, bad, badAr, good, goodAr]) => (
-          <div key={k} className="g2 pair">
+        <p className="rowt">Smell <em>الرائحة</em></p>
+        <div className="g3 pair">
+          {Object.entries(SMELL).map(([k, o]) => <Opt key={k} on={a.pp?.smell === k} onClick={() => setPair('smell', k)}><Dot c={o.c}>{o.icon}</Dot>{o.label}<em>{o.ar}</em></Opt>)}
+        </div>
+        {PAIRS.filter(x => x[0] !== 'smell').map(([k, bad, badAr, good, goodAr]) => <Fragment key={k}>
+          <p className="rowt">{k === 'stain' ? 'Stain' : 'Skin / eye'} <em>{k === 'stain' ? 'البقع' : 'الجلد / العين'}</em></p>
+          <div className="g2 pair">
             <Opt on={a.pp?.[k] === true} onClick={() => setPair(k, true)}><Dot c="x">!</Dot>{bad}<em>{badAr}</em></Opt>
             <Opt on={a.pp?.[k] === false} onClick={() => setPair(k, false)}><Dot c="g">✓</Dot>{good}<em>{goodAr}</em></Opt>
           </div>
-        ))}
+        </Fragment>)}
       </>}
 
       {step === 6 && <>

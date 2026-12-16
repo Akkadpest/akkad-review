@@ -19,7 +19,7 @@ A phone app (PWA) for Akkad Pest Control technicians to check on site
 ## The review questions (per chemical)
 1. Which insects? (more than one allowed; “Other” stands alone)
 2. How much did you use? (ml, g, spots or traps – the admin sets this per chemical)
-3. Right after, what did the insects do? (came out and died / still moving / nothing happened)
+3. Spray: right after, what did the insects do? (came out and died / still moving / nothing happened). Gel and bait: did the insects eat it? (came and ate it / came but did not eat / did not come to it)
 4. Infestation now (none / less / same / more)
 5. After using the chemical, one from each pair: strong smell or less smell / stain or no stain / skin-eye irritation or no irritation
 
