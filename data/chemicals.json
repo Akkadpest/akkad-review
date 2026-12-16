@@ -119,11 +119,11 @@
     "actives": "",
     "type": "Other",
     "size": "",
-    "use": "Bottle A.",
+    "use": "",
     "pests": [],
     "dose": "",
     "reg": "",
-    "image": "/products/bottle-a.webp",
+    "image": "/products/sharda-trial.webp",
     "unit": "ml"
   },
   {
@@ -132,11 +132,11 @@
     "actives": "",
     "type": "Other",
     "size": "",
-    "use": "Bottle B.",
+    "use": "",
     "pests": [],
     "dose": "",
     "reg": "",
-    "image": "/products/bottle-b.webp",
+    "image": "/products/sharda-trial.webp",
     "unit": "ml"
   }
 ]
