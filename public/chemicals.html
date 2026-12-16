@@ -76,7 +76,7 @@ tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
 <body>
 <div id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg" src="" alt=""></div>
 <div class="wrap">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="muted" id="brand">Admin · Akkad field review</div><h1 id="h1">Chemical results</h1></div><button id="langBtn" onclick="setLang(LANG==='ar'?'en':'ar')" style="padding:8px 16px;border:1px solid var(--line);background:#fff;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--ink)">العربية</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="muted" id="brand">Admin · Akkad field review</div><h1 id="h1">Chemical results</h1></div><select id="dateSel" onchange="applyDate(this.value)" style="padding:8px 12px;border:1px solid var(--line);border-radius:999px;font:600 14px Inter,sans-serif;background:#fff;color:var(--ink);cursor:pointer;margin-inline-end:8px"></select><button id="langBtn" onclick="setLang(LANG==='ar'?'en':'ar')" style="padding:8px 16px;border:1px solid var(--line);background:#fff;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--ink)">العربية</button></div>
   <div class="kpis" id="kpis"></div>
   <div class="card">
     <div class="head">
@@ -113,7 +113,7 @@ var T = {
 };
 function t(k){ return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
 var KNOCK_LBL = { 'Came out and died':'Direct kill', 'Came out, still moving':'Effect, more moving', 'Nothing happened':'Nothing happened' };
-function setLang(l){ LANG=l; localStorage.setItem('chem_lang',l); document.documentElement.lang=l; document.documentElement.dir=(l==='ar'?'rtl':'ltr'); applyStatic(); renderKpis(); renderTable(); renderDetail(); document.getElementById('langBtn').textContent=(l==='ar'?'English':'العربية'); }
+function setLang(l){ LANG=l; localStorage.setItem('chem_lang',l); document.documentElement.lang=l; document.documentElement.dir=(l==='ar'?'rtl':'ltr'); applyStatic(); buildDateOptions(); renderKpis(); renderTable(); renderDetail(); document.getElementById('langBtn').textContent=(l==='ar'?'English':'العربية'); }
 function setTxt(id,val){ var e=document.getElementById(id); if(e) e.textContent=val; }
 function setLegend(id,val){ var e=document.getElementById(id); if(!e) return; var i=e.querySelector('i'); e.textContent=''; if(i) e.appendChild(i); e.appendChild(document.createTextNode(val)); }
 function applyStatic(){ setTxt('brand',t('brand')); setTxt('h1',t('title')); setTxt('allChemH',t('allChem')); setTxt('tapRow',t('tapRow'));
@@ -127,7 +127,11 @@ const tone = p => p === null ? 'grey' : p >= GOOD_PCT ? 'ok' : p >= BAD_PCT ? 'm
 const verdict = tt => !tt.n ? [t('vNotTested'), 'grey'] : tt.n < MIN_REVIEWS ? [t('vFew'), 'grey'] : tt.pct >= GOOD_PCT ? [t('vWorkingWell'), 'ok'] : tt.pct >= BAD_PCT ? [t('vNeeds'), 'mid'] : [t('vNot'), 'bad'];
 const bar = t => '<div class="bar">' + ['working:ok', 'partly:mid', 'not:bad'].map(x => { const [k, c] = x.split(':'); return t[k] ? '<i class="' + c + '" style="width:' + (t[k] / t.n * 100) + '%"></i>' : ''; }).join('') + '</div>';
 
-let CHEMICALS = [], REVIEWS = [], rows = [], selected = '';
+let CHEMICALS = [], REVIEWS = [], ALL_REVIEWS = [], rows = [], selected = '', dateFilter = '';
+function buildDateOptions(){ var sel=document.getElementById('dateSel'); if(!sel) return;
+  var dates=[...new Set(ALL_REVIEWS.map(r=>r.date).filter(Boolean))].sort().reverse();
+  sel.innerHTML='<option value="">'+(LANG==='ar'?'كل التواريخ':'All dates')+'</option>'+dates.map(d=>'<option value="'+d+'"'+(d===dateFilter?' selected':'')+'>'+d+'</option>').join(''); }
+function applyDate(d){ dateFilter=d; REVIEWS = d ? ALL_REVIEWS.filter(r=>r.date===d) : ALL_REVIEWS.slice(); boot(); }
 
 function renderKpis() {
   const all = tally(REVIEWS), tested = rows.filter(r => r.t.n), untested = rows.filter(r => !r.t.n);
@@ -192,7 +196,7 @@ function loadData(){
       document.body.innerHTML = '<div class="wrap"><h1>PIN required</h1></div>'; return;
     }
     if (!d || !d.ok) { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1><p class="muted">' + esc((d && d.error) || '') + '</p></div>'; return; }
-    CHEMICALS = d.chemicals; REVIEWS = d.reviews; boot();
+    CHEMICALS = d.chemicals; ALL_REVIEWS = d.reviews; buildDateOptions(); applyDate(dateFilter);
   }).catch(() => { document.body.innerHTML = '<div class="wrap"><h1>Could not load</h1></div>'; });
 }
 loadData();
