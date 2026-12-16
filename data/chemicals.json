@@ -112,5 +112,31 @@
     "reg": "",
     "image": "/products/glue-trap.webp",
     "unit": "traps"
+  },
+  {
+    "id": "bottle-a",
+    "name": "Bottle A",
+    "actives": "Thiamethoxam",
+    "type": "Other",
+    "size": "",
+    "use": "Trial product A.",
+    "pests": [],
+    "dose": "",
+    "reg": "",
+    "image": "/products/bottle-a.webp",
+    "unit": "ml"
+  },
+  {
+    "id": "bottle-b",
+    "name": "Bottle B",
+    "actives": "Detergent 2",
+    "type": "Other",
+    "size": "",
+    "use": "Trial product B.",
+    "pests": [],
+    "dose": "",
+    "reg": "",
+    "image": "/products/bottle-b.webp",
+    "unit": "ml"
   }
 ]
