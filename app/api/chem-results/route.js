@@ -12,6 +12,12 @@ const INFO = {
   'Glue Trap': 'Glue board · no chemical',
 };
 const RES = { 'Working': 'working', 'Partly': 'partly', 'Not working': 'not' };
+function drivePhoto(u) {
+  u = String(u || '');
+  if (!/^https?:\/\//.test(u)) return '';
+  const m = u.match(/\/d\/([\w-]{10,})/) || u.match(/[?&]id=([\w-]{10,})/);
+  return m ? ('https://lh3.googleusercontent.com/d/' + m[1] + '=w1000') : u;
+}
 
 export async function GET(req) {
   const pin = process.env.ADMIN_PIN || '';
@@ -42,7 +48,7 @@ export async function GET(req) {
       knockdown: r.after || '',
       now: r.now || '',
       effects: [r.smell, r.stain, r.irritation].filter(Boolean),
-      photo: /^https:\/\//.test(r.photo || '') ? r.photo : '',
+      photo: drivePhoto(r.photo),
     }));
     return Response.json({ ok: true, chemicals, reviews }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
