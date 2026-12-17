@@ -138,5 +138,18 @@
     "reg": "",
     "image": "/products/sharda-trial.webp",
     "unit": "ml"
+  },
+  {
+    "id": "tandem",
+    "name": "Tandem",
+    "actives": "Thiamethoxam · Lambda-cyhalothrin",
+    "type": "SC",
+    "size": "250 ml",
+    "use": "Insecticide for control of public health pests. Formulation ZC.",
+    "pests": [],
+    "dose": "",
+    "reg": "",
+    "image": "/products/tandem.webp",
+    "unit": "ml"
   }
 ]
