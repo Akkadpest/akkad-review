@@ -78,8 +78,7 @@ export default function Review() {
     if (!answered) return toast(step === 0 ? 'Type the area first' : 'Tap an answer first');
     setOther(false); top();
     if (step < 6) return setStep(step + 1);
-    if (photoReason(a) && !a.photo) return setStage('photo');
-    save();
+    setStage('photo');
   };
   const back = () => {
     setOther(false); top();
@@ -131,20 +130,22 @@ export default function Review() {
     </Shell>
   );
 
-  // ---------- photo after a bad answer ----------
+  // ---------- photo: needed after a bad answer, free choice when all is good ----------
   if (stage === 'photo') return (
     <Shell>
       <Pill />
-      <div className="warn"><Dot c="x">!</Dot><div><b>You said: {photoReason(a)}</b>Show us with a photo<em>التقط صورة لتوضيح المشكلة</em></div></div>
+      {photoReason(a)
+        ? <div className="warn"><Dot c="x">!</Dot><div><b>You said: {photoReason(a)}</b>Show us with a photo<em>التقط صورة لتوضيح المشكلة</em></div></div>
+        : <div className="warn ok"><Dot c="g">✓</Dot><div><b>Add a photo</b>You can show us the result – or skip<em>يمكنك إضافة صورة أو التخطي</em></div></div>}
       {a.photo ? <>
         <img className="photo-big" src={a.photo} alt="Your photo" style={{ marginTop: 0 }} />
         <label className="opt row" style={{ marginTop: 10 }}><Icon n="camera" />Take another photo<input type="file" accept="image/*" capture="environment" hidden onChange={photo} /></label>
       </> : <>
         <label className="cam"><BugIcon n="camera" size={64} /><b>Take photo</b><em>التقط صورة</em><input type="file" accept="image/*" capture="environment" hidden onChange={photo} /></label>
         <label className="opt row"><Icon n="share" />Choose from phone <em>من الهاتف</em><input type="file" accept="image/*" hidden onChange={photo} /></label>
-        <p className="note" style={{ textAlign: 'center' }}>The Next button opens after the photo is added.</p>
+        {photoReason(a) && <p className="note" style={{ textAlign: 'center' }}>The Finish button opens after the photo is added.</p>}
       </>}
-      <div className="bar"><button className="btn g" disabled={!a.photo} onClick={save}>Next</button></div>
+      <div className="bar"><button className="btn g" disabled={!a.photo && !!photoReason(a)} onClick={save}>{a.photo ? 'Finish' : photoReason(a) ? 'Finish' : 'Finish without photo'}</button></div>
     </Shell>
   );
 
@@ -231,7 +232,7 @@ export default function Review() {
         <textarea id="comment" rows={5} maxLength={300} value={a.comment || ''} onChange={e => set('comment', e.target.value)} placeholder="Write your comment here · اكتب تعليقك هنا" aria-label="Comment" />
       </>}
 
-      <div className="bar"><button className="btn g" disabled={!answered} onClick={next}>{step === 6 ? ((a.comment || '').trim() ? 'Finish' : 'Finish without comment') : 'Next'}</button></div>
+      <div className="bar"><button className="btn g" disabled={!answered} onClick={next}>{step === 6 && !(a.comment || '').trim() ? 'Next without comment' : 'Next'}</button></div>
     </Shell>
   );
 }

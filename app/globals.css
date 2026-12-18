@@ -200,6 +200,7 @@ dl.info dd{margin:0;font-weight:600}
 .pill small{display:block;font-size:13px;opacity:.75;line-height:1.2}.pill b{font-size:16px;line-height:1.2;display:block}
 .pback{border:0;background:rgba(255,255,255,.14);color:#fff;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:none}
 .warn{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--red) 12%,var(--card));border-radius:16px;padding:14px;margin-bottom:12px;font-size:15px}
+.warn.ok{background:color-mix(in srgb,var(--green) 12%,var(--card))}
 .warn b{display:block;font-size:17px;line-height:1.2}.warn em{display:block;font-style:normal;font-family:var(--f-ar),sans-serif;color:var(--soft);font-size:14px}
 .cam{display:block;border:3px dashed var(--green);border-radius:20px;padding:28px 10px;text-align:center;color:var(--green);cursor:pointer}
 .cam b{display:block;font-size:24px;color:var(--ink)}.cam em{font-style:normal;font-family:var(--f-ar),sans-serif;color:var(--soft)}

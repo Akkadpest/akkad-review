@@ -24,7 +24,7 @@ A phone app (PWA) for Akkad Pest Control technicians to check on site
 5. After using the chemical, one from each pair: strong smell or less smell / stain or no stain / skin-eye irritation or no irritation
 
 The app decides the result: **Working**, **Partly** or **Not working**.
-A photo is required after a bad answer (nothing happened, same or more insects, or any problem).
+A photo is required after a bad answer (nothing happened, same or more insects, or any problem). After a good review the photo is optional.
 
 ## Google Sheet (office database)
 Every saved review is sent to a Google Sheet automatically. Setup steps: [`google-sheet/README.md`](google-sheet/README.md).
